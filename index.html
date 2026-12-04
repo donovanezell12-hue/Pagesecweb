@@ -413,12 +413,12 @@ textarea { resize: vertical; line-height: 1.6; }
 window.PS_CONFIG = {
   // ── Business Info ─────────────────────────────────────────────
   OWNER_NAME:    'Donovan Lefebvre',
-  PHONE:         '(904) 233-8328',
-  PHONE_RAW:     '9042338328',
-  CALL_PHONE:    '(904) 233-8328',   // ← call line
-  CALL_RAW:      '9042338328',
-  TEXT_PHONE:    '(904) 233-8328',   // ← text/quote line
-  TEXT_RAW:      '9042338328',
+  PHONE:         '(904) 526-6880',
+  PHONE_RAW:     '9045266880',
+  CALL_PHONE:    '(904) 526-6880',   // ← call line
+  CALL_RAW:      '9045266880',
+  TEXT_PHONE:    '(904) 526-6880',   // ← text/quote line
+  TEXT_RAW:      '9045266880',
   WEBSITE:       'https://jaxhandymanfl.com/',
   LOCATION:      'Jacksonville, FL',
   MY_EMAIL:      'hdaiofficial@gmail.com',
@@ -438,7 +438,7 @@ window.PS_CONFIG = {
   EMAILJS_PUBLIC_KEY:  'KshW4oBc-AOIE5E47',
 
   // ── App settings ──────────────────────────────────────────────
-  APP_VERSION:   '2.1.5-radar',
+  APP_VERSION:   '2.1.6-clean',
   STORAGE_KEY:   'ps_v2_data',
 
   // ── Payment methods ───────────────────────────────────────────
@@ -477,7 +477,7 @@ const formatQuote = (base) =>
 
 const SYS_PROMPT = `You are the AI secretary for ${C.OWNER_NAME}, a Jacksonville FL handyman.
 Phone: ${C.PHONE}. Website: ${C.WEBSITE}.
-Verified on Angi, TaskRabbit & Wayfair. 5-star rated.
+Verified on TaskRabbit. Previously 5-star rated on Angi and Wayfair.
 Services (starting prices — NEVER quote final prices):
 TV Mounting from $50, Furniture Assembly from $40, Drywall Patching from $50,
 Power Washing from $100, Gutter Cleaning from $80, Door Locks from $40,
@@ -690,7 +690,7 @@ const PLATS = [
     id:'craigslist', icon:'📋', name:'Craigslist', color:'#f7a24f', bg:'rgba(247,162,79,.12)',
     post:'https://jacksonville.craigslist.org/post/sss',
     tips:['Post under Services > Skilled Trades','Renew every 48hrs free — stays at top','Plain text with clear sections works best'],
-    fn:t=>`Write a Craigslist Services ad for Jacksonville FL handyman ${C.OWNER_NAME}. Topic:"${t}". Format: ALL-CAPS TITLE first line, then local hook, then SERVICES section with "starting at" prices (NO final prices), then ABOUT (Angi/TaskRabbit/Wayfair verified, 5-star, free estimates), then CONTACT with ${C.PHONE} and ${C.WEBSITE} and payment methods. Plain text only. Under 280 words.`,
+    fn:t=>`Write a Craigslist Services ad for Jacksonville FL handyman ${C.OWNER_NAME}. Topic:"${t}". Format: ALL-CAPS TITLE first line, then local hook, then SERVICES section with "starting at" prices (NO final prices), then ABOUT (verified on TaskRabbit, previously 5-star rated on Angi and Wayfair, free estimates), then CONTACT with ${C.PHONE} and ${C.WEBSITE} and payment methods. Plain text only. Under 280 words.`,
   },
   {
     id:'twitter', icon:'🐦', name:'X / Twitter', color:'#1da1f2', bg:'rgba(29,161,242,.12)',
@@ -724,12 +724,7 @@ const REEL_PLATS = [
 const CHART_D = [{d:'Mon',v:320},{d:'Tue',v:480},{d:'Wed',v:290},{d:'Thu',v:650},{d:'Fri',v:820},{d:'Sat',v:1100},{d:'Sun',v:760}];
 const CHART_C = ['#4f8ef7','#4f8ef7','#4f8ef7','#f7a24f','#f7a24f','#3de8a0','#4f8ef7'];
 
-const ND_LEADS = [
-  {id:'n1',name:'Linda T.',init:'L',color:'#3de8a0',hood:'Mandarin',time:'12m',urgent:true,text:"Does anyone know a handyman? Leaky kitchen faucet for a week. Need ASAP!",ctx:'Linda in Mandarin needs urgent help with leaking kitchen faucet. Offer free estimate.'},
-  {id:'n2',name:'Greg B.',init:'G',color:'#f7a24f',hood:'Southside',time:'1h',urgent:false,text:"Looking for someone to assemble IKEA bed frame + dresser.",ctx:'Greg in Southside needs IKEA bed frame and dresser assembled. Mention starting at $40/item.'},
-  {id:'n3',name:'Maria S.',init:'M',color:'#b07ef7',hood:'Arlington',time:'2h',urgent:false,text:"Anyone do small electrical work? Need outlets added to home office.",ctx:'Maria in Arlington needs electrical outlets added. Offer free estimate.'},
-  {id:'n4',name:'Tasha R.',init:'T',color:'#ff6b35',hood:'Riverside',time:'5h',urgent:true,text:"URGENT — bathroom sink clogged. Plumber quoted $300 just to show up!",ctx:'Tasha in Riverside has urgent clogged bathroom sink. Offer affordable free estimate.'},
-];
+const ND_LEADS = [];  // sample leads removed in 2.1.6; real leads only
 
 // ══════════════════════════════════════════════════════
 // DATABASE — localStorage persistence
@@ -810,6 +805,7 @@ const DB = {
 // APP STATE
 // ══════════════════════════════════════════════════════
 let APP_DATA = DB.load();
+(function scrubOldPhones(){ try{ if(localStorage.getItem('ps_scrub_216')) return; let n=0; const sp=APP_DATA.savedPosts||{}; for(const k in sp){ (sp[k]||[]).forEach(function(it){ if(it&&typeof it.text==='string'){ const v=fixPhones(it.text); if(v!==it.text){ it.text=v; n++; } } }); } localStorage.removeItem('ps_aicache_v1'); localStorage.setItem('ps_scrub_216','1'); if(n) saveData(); }catch(e){} })();
 
 const S = {
   sec: 'home',
@@ -886,14 +882,14 @@ function _cPut(k,v){try{const c=JSON.parse(localStorage.getItem('ps_aicache_v1')
 // opts: {cache:true} reuses a saved answer for the identical request (no AI call); {maxTokens:n}
 function ai(prompt, sys = SYS_PROMPT, opts = {}) {
   const ck = opts.cache ? _aiKey(sys + '|' + prompt) : null;
-  if (ck) { const hit = _cGet(ck); if (hit) return Promise.resolve(hit); if (_aiPending[ck]) return _aiPending[ck]; }
+  if (ck) { const hit = _cGet(ck); if (hit) return Promise.resolve(fixPhones(hit)); if (_aiPending[ck]) return _aiPending[ck]; }
   const run = _aiChain.then(async () => {
     let out = await aiOnce(prompt, sys, opts);
     for (let i = 0; i < AI_RETRIES && out.startsWith('⚠️ AI error') && _aiBusy.test(out); i++) {
       await new Promise(r => setTimeout(r, AI_RETRY_MS));
       out = await aiOnce(prompt, sys, opts);
     }
-    return out;
+    return fixPhones(out);
   });
   _aiChain = run.catch(() => {}).then(() => new Promise(r => setTimeout(r, AI_GAP_MS)));
   if (ck) { _aiPending[ck] = run; run.then(v => { if (!v.startsWith('⚠️') && !v.startsWith('Empty')) _cPut(ck, v); }).finally(() => delete _aiPending[ck]); }
@@ -903,6 +899,8 @@ function ai(prompt, sys = SYS_PROMPT, opts = {}) {
 
 // ---- AI output cleanup: no asterisks / double dashes / em dashes in posts ----
 function cleanAI(t){ return String(t).replace(/\*+/g,'').replace(/--+/g,'-').replace(/\s—\s/g,' - ').replace(/—/g,'-'); }
+// Phone guard (2.1.6): any (904) number in AI output or saved posts becomes the one number in C.PHONE
+function fixPhones(t){ const re=/\(?\b904\)?[\s.\-]?\d{3}[\s.\-]?\d{4}\b/g; return String(t).replace(re,function(m){ return m.replace(/\D/g,'').slice(-10)===C.PHONE_RAW ? m : C.PHONE; }); }
 
 // ---- Usage radar (Groq free tier: ~1,000 requests/day, ~200K tokens/day, 8K tokens/min) ----
 const RADAR = { REQ: 1000, TOK: 200000, WARN: 0.70, RED: 0.90 };
@@ -1404,7 +1402,7 @@ function savePlatStat(platId) {
 
 async function genGroupPost() {
   S.groupLoading = true; render();
-  S.groupPost = await ai(`Write a short natural Facebook group post for Jacksonville FL handyman ${C.OWNER_NAME} looking for local work. TV mounting from $50, furniture assembly from $40, drywall from $50, Minor plumbing free estimate. Verified Angi/TaskRabbit/Wayfair. Sound like a genuine neighbor. CTA to DM or call ${C.PHONE}. Website ${C.WEBSITE}. Under 130 words.`);
+  S.groupPost = await ai(`Write a short natural Facebook group post for Jacksonville FL handyman ${C.OWNER_NAME} looking for local work. TV mounting from $50, furniture assembly from $40, drywall from $50, Minor plumbing free estimate. Verified on TaskRabbit, previously 5-star on Angi and Wayfair. Sound like a genuine neighbor. CTA to DM or call ${C.PHONE}. Website ${C.WEBSITE}. Under 130 words.`);
   S.groupLoading = false; render();
 }
 
@@ -1675,7 +1673,7 @@ async function blastAll(missingOnly) {
 const SAVE_MAX = 5;
 function svList(pl) { APP_DATA.savedPosts = APP_DATA.savedPosts || {}; return APP_DATA.savedPosts[pl] = APP_DATA.savedPosts[pl] || []; }
 function savePost(pl, text) {
-  text = (text || '').trim();
+  text = fixPhones((text || '').trim());
   if (!text || text === 'Writing…' || text.startsWith('⚠️')) { toast('Nothing to save yet.', 'i'); return; }
   const l = svList(pl);
   if (l.some(x => x.text === text)) { toast('Already saved ⭐', 'i'); return; }
@@ -2127,7 +2125,7 @@ function rMarket() {
   <div style="background:linear-gradient(135deg,#111c2e,#0d1420);border:1px solid var(--b2);border-radius:16px;padding:14px;">
     <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
       <div><div style="font-size:10px;color:var(--mu);font-weight:700;text-transform:uppercase;">Live Snapshot</div><div style="font-size:15px;font-weight:800;margin-top:2px;">${dn} · ${mn}</div></div>
-      <div style="background:rgba(61,232,160,.12);border:1px solid rgba(61,232,160,.25);border-radius:20px;padding:4px 10px;font-size:10px;color:var(--grn);font-weight:800;">🔴 LIVE</div>
+      <div style="background:rgba(61,232,160,.12);border:1px solid rgba(61,232,160,.25);border-radius:20px;padding:4px 10px;font-size:10px;color:var(--grn);font-weight:800;">🔴 ESTIMATES</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <div style="background:rgba(255,255,255,.04);border-radius:10px;padding:10px;"><div style="font-size:9px;color:var(--mu);font-weight:700;text-transform:uppercase;margin-bottom:3px;">🔥 Hottest Zone</div><div style="font-size:15px;font-weight:800;">${wd[0].emoji} ${wd[0].name}</div></div>
@@ -2309,7 +2307,7 @@ async function genClAd(zid, zname) {
   const topSvcs = zone ? Object.entries(zone.sc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>SM[k]?.l||k).join(', ') : 'repairs';
   S[ak] = await ai(
     `Write a Craigslist Services ad for ${C.OWNER_NAME}, Jacksonville FL handyman targeting ${zname} homeowners. Top services needed: ${topSvcs}.
-Format exactly: [ALL CAPS TITLE mentioning ${zname}]\n[blank line]\n[1-2 sentence local opener]\n[blank line]\nSERVICES (starting prices only — NEVER final):\n- TV Mounting — starting at $50\n- Furniture Assembly — starting at $40/item\n- Drywall Patching — starting at $50\n- Power Washing — starting at $100\n- Gutter Cleaning — starting at $80\n- Gate Installation & Repair — starting at $75\n- Plumbing — free estimate\n- All repairs & custom jobs — free estimate\n[blank line]\nABOUT ME:\nVerified Angi, TaskRabbit & Wayfair. 5-star rated. Free estimates. No deposit. Satisfaction guaranteed.\n[blank line]\nCONTACT & BOOK:\nCall/Text: ${C.PHONE}\nBook online: ${C.WEBSITE}\nPayment: ${C.PAYMENT_METHODS}`,
+Format exactly: [ALL CAPS TITLE mentioning ${zname}]\n[blank line]\n[1-2 sentence local opener]\n[blank line]\nSERVICES (starting prices only — NEVER final):\n- TV Mounting — starting at $50\n- Furniture Assembly — starting at $40/item\n- Drywall Patching — starting at $50\n- Power Washing — starting at $100\n- Gutter Cleaning — starting at $80\n- Gate Installation & Repair — starting at $75\n- Plumbing — free estimate\n- All repairs & custom jobs — free estimate\n[blank line]\nABOUT ME:\nVerified on TaskRabbit. Previously 5-star rated on Angi and Wayfair. Free estimates. No deposit. Satisfaction guaranteed.\n[blank line]\nCONTACT & BOOK:\nCall/Text: ${C.PHONE}\nBook online: ${C.WEBSITE}\nPayment: ${C.PAYMENT_METHODS}`,
     'Write only the ad text as instructed. No preamble.'
   );
   S[lk]=false;render();
@@ -3465,7 +3463,7 @@ Services & starting prices:
 💧 Plumbing — free estimate
 And much more — free estimates on everything!
 
-Verified on Angi, TaskRabbit & Wayfair. 5-star rated.
+Verified on TaskRabbit. Previously 5-star rated on Angi and Wayfair.
 No deposit. Satisfaction guaranteed.
 
 📱 ${C.PHONE}
@@ -3485,7 +3483,7 @@ function rNextdoor() {
   <button class="btn b-gr" onclick="cp(ND_PROFILE_BIO);toast('Bio copied! Paste it on Nextdoor 🏘️','s')">📋 Copy Profile Bio</button>
   </div>
   <div class="card"><div class="ct">🔴 Neighborhood Leads <span class="bdg bo">${ND_LEADS.length}</span></div>
-  ${ND_LEADS.map(m=>{const op=S.ndOpen[m.id];const rp=S.ndReplies[m.id]||'';const sent=S.ndSent[m.id];const loading=S.ndAiLoad[m.id];return`<div class="ccard"><div class="ch"><div class="av" style="background:linear-gradient(135deg,${m.color},#4f8ef7)">${m.init}</div><div style="flex:1;"><div style="font-weight:700;font-size:13px;">${m.name} <span style="font-size:10px;color:var(--mu);">· ${m.hood}</span></div><div style="font-size:10px;color:var(--mu);">${m.time} ago</div></div>${m.urgent?'<span class="bdg br">URGENT</span>':''}</div><div style="font-size:13px;line-height:1.6;margin-bottom:9px;">${m.text}</div>${sent?`<div style="background:rgba(61,232,160,.08);border:1px solid rgba(61,232,160,.2);border-radius:8px;padding:8px 11px;font-size:12px;margin-bottom:8px;"><b style="color:var(--grn);">📤 Sent:</b> ${xe(sent)}</div>`:''}<div class="brow" style="margin-top:0;"><button class="btn b-bl bsm" onclick="ndAiR('${m.id}')" ${loading?'disabled':''}>✨ AI Reply</button><button class="btn b-gh bsm" onclick="S.ndOpen['${m.id}']=!S.ndOpen['${m.id}'];render()">✍️ Write</button><a href="https://nextdoor.com" target="_blank" class="olink bsm" style="color:var(--grn);border-color:var(--grn)44;background:var(--grn)11;">🔗 ND →</a></div>${loading?spin():''}${op?`<div style="margin-top:10px;border-top:1px solid var(--b1);padding-top:10px;"><textarea rows="3" placeholder="Type reply…" oninput="S.ndReplies['${m.id}']=this.value">${xe(rp)}</textarea><div class="brow"><button class="btn b-gr bsm" onclick="ndSend('${m.id}')">📤 Mark Sent</button><button class="btn b-gh bsm" onclick="cp(S.ndReplies['${m.id}'])">📋</button><button class="btn b-gh bsm" onclick="S.ndOpen['${m.id}']=false;render()">✕</button></div></div>`:''}</div>`;}).join('')}
+  ${!ND_LEADS.length?'<div style="font-size:12px;color:var(--mu);padding:10px 0;">No live neighborhood leads yet. Real leads show here when you add them.</div>':''}${ND_LEADS.map(m=>{const op=S.ndOpen[m.id];const rp=S.ndReplies[m.id]||'';const sent=S.ndSent[m.id];const loading=S.ndAiLoad[m.id];return`<div class="ccard"><div class="ch"><div class="av" style="background:linear-gradient(135deg,${m.color},#4f8ef7)">${m.init}</div><div style="flex:1;"><div style="font-weight:700;font-size:13px;">${m.name} <span style="font-size:10px;color:var(--mu);">· ${m.hood}</span></div><div style="font-size:10px;color:var(--mu);">${m.time} ago</div></div>${m.urgent?'<span class="bdg br">URGENT</span>':''}</div><div style="font-size:13px;line-height:1.6;margin-bottom:9px;">${m.text}</div>${sent?`<div style="background:rgba(61,232,160,.08);border:1px solid rgba(61,232,160,.2);border-radius:8px;padding:8px 11px;font-size:12px;margin-bottom:8px;"><b style="color:var(--grn);">📤 Sent:</b> ${xe(sent)}</div>`:''}<div class="brow" style="margin-top:0;"><button class="btn b-bl bsm" onclick="ndAiR('${m.id}')" ${loading?'disabled':''}>✨ AI Reply</button><button class="btn b-gh bsm" onclick="S.ndOpen['${m.id}']=!S.ndOpen['${m.id}'];render()">✍️ Write</button><a href="https://nextdoor.com" target="_blank" class="olink bsm" style="color:var(--grn);border-color:var(--grn)44;background:var(--grn)11;">🔗 ND →</a></div>${loading?spin():''}${op?`<div style="margin-top:10px;border-top:1px solid var(--b1);padding-top:10px;"><textarea rows="3" placeholder="Type reply…" oninput="S.ndReplies['${m.id}']=this.value">${xe(rp)}</textarea><div class="brow"><button class="btn b-gr bsm" onclick="ndSend('${m.id}')">📤 Mark Sent</button><button class="btn b-gh bsm" onclick="cp(S.ndReplies['${m.id}'])">📋</button><button class="btn b-gh bsm" onclick="S.ndOpen['${m.id}']=false;render()">✕</button></div></div>`:''}</div>`;}).join('')}
   </div>
   <div class="card"><div class="ct">✍️ Reply to Any Message</div>
   <div class="fl"><label>Paste a Nextdoor post</label><textarea rows="3" oninput="S.ndCustom=this.value" placeholder="Paste neighbor post asking for handyman help…">${xe(S.ndCustom)}</textarea></div>
@@ -3534,7 +3532,7 @@ And much more — free estimates on every job!
 
 📱 ${C.PHONE}
 🌐 ${C.WEBSITE}
-✅ Verified: Angi · TaskRabbit · Wayfair
+✅ Verified on TaskRabbit (former 5-star Angi and Wayfair)
 💳 ${C.PAYMENT_METHODS}</div>
   <button class="btn b-bl" style="margin-top:10px;" onclick="cp(document.getElementById('cblurb').innerText)">📋 Copy Contact Info</button>
   </div>`;
@@ -3545,7 +3543,6 @@ function rSettings() {
   // Load custom prices from localStorage
   const customPrices = APP_DATA.customPrices || {};
   const priceUpdated = APP_DATA.priceUpdatedAt || null;
-  const isPro = APP_DATA.settings?.isPro || false;
 
   return `<div class="stitle" style="margin-bottom:4px;">⚙️ Settings & Data</div>
 
@@ -3599,21 +3596,6 @@ function rSettings() {
     </div>
   </div>
 
-  <!-- ══ MONETIZATION TOGGLE ══ -->
-  <div class="card" style="border:1px solid rgba(176,126,247,.3);">
-    <div class="ct">🚀 App Mode <span class="bdg ${isPro?'bp':'bb'}">${isPro?'PRO':'FREE'}</span></div>
-    <div style="font-size:12px;color:var(--mu);margin-bottom:12px;">Switch between Free and Pro mode. Pro unlocks advanced AI features and removes usage limits when connected.</div>
-    <div style="display:flex;align-items:center;gap:12px;padding:12px;background:${isPro?'rgba(176,126,247,.1)':'var(--p2)'};border:1px solid ${isPro?'rgba(176,126,247,.4)':'var(--b1)'};border-radius:11px;margin-bottom:10px;">
-      <div style="font-size:28px;">${isPro?'⭐':'🔓'}</div>
-      <div style="flex:1;">
-        <div style="font-weight:800;font-size:14px;color:${isPro?'var(--pur)':'var(--tx)'};">${isPro?'Pro Mode Active':'Free Mode'}</div>
-        <div style="font-size:11px;color:var(--mu);">${isPro?'All AI features unlocked · Priority responses':'Basic AI features · Standard limits'}</div>
-      </div>
-      <button onclick="toggleProMode()" style="padding:8px 14px;border-radius:20px;border:1px solid ${isPro?'rgba(247,90,90,.5)':'rgba(176,126,247,.5)'};background:${isPro?'rgba(247,90,90,.12)':'rgba(176,126,247,.12)'};color:${isPro?'var(--red)':'var(--pur)'};font-size:12px;font-weight:800;cursor:pointer;">
-        ${isPro?'Disable':'Enable Pro'}
-      </button>
-    </div>
-  </div>
 
   <!-- ══ FLOATING WIDGET STUB ══ -->
   <!-- Structure ready for future widget implementation -->
@@ -3634,7 +3616,6 @@ function rSettings() {
     </div>
     <div class="brow" style="margin-top:0;">
       <button class="btn b-bl bsm" onclick="wakeAndGenPlan ? wakeAndGenPlan() : pingProxy()">🔄 Wake Proxy</button>
-      <a href="https://dashboard.render.com" target="_blank" class="olink bsm" style="color:var(--grn);border-color:var(--grn)44;background:var(--grn)11;">🔗 Render Dashboard →</a>
     </div>
   </div>
 
@@ -3725,13 +3706,6 @@ function resetAllPrices() {
   render();
 }
 
-function toggleProMode() {
-  APP_DATA.settings = APP_DATA.settings || {};
-  APP_DATA.settings.isPro = !APP_DATA.settings.isPro;
-  saveData();
-  toast(APP_DATA.settings.isPro ? '⭐ Pro Mode enabled!' : '🔓 Free mode', APP_DATA.settings.isPro ? 's' : 'i');
-  render();
-}
 
 // Apply saved custom prices on app load
 function applySavedPrices() {
