@@ -410,44 +410,8 @@ textarea { resize: vertical; line-height: 1.6; }
  *   C) Leave AI_ENDPOINT empty → app still works offline, AI features disabled gracefully
  */
 
-window.PS_CONFIG = {
-  // ── Business Info ─────────────────────────────────────────────
-  OWNER_NAME:    'Donovan Lefebvre',
-  PHONE:         '(904) 526-6880',
-  PHONE_RAW:     '9045266880',
-  CALL_PHONE:    '(904) 526-6880',   // ← call line
-  CALL_RAW:      '9045266880',
-  TEXT_PHONE:    '(904) 526-6880',   // ← text/quote line
-  TEXT_RAW:      '9045266880',
-  WEBSITE:       'https://jaxhandymanfl.com/',
-  LOCATION:      'Jacksonville, FL',
-  MY_EMAIL:      'hdaiofficial@gmail.com',
-
-  // ── AI Config ─────────────────────────────────────────────────
-  AI_ENDPOINT:   (window.PS_AI_ENDPOINT || '/ai'),   // set in config.js (Cloudflare Worker URL)
-  AI_MODEL:      'claude-sonnet-4-6',
-  AI_MAX_TOKENS: 1000,
-
-  // ── EmailJS Config (free — emailjs.com) ───────────────────────
-  // Step 1: Go to emailjs.com → sign up free
-  // Step 2: Add Service → connect your Gmail → copy Service ID below
-  // Step 3: Create Template → copy Template ID below
-  // Step 4: Account → API Keys → copy Public Key below
-  EMAILJS_SERVICE_ID:  'service_zpixx93',
-  EMAILJS_TEMPLATE_ID: 'template_ez3pg7u',
-  EMAILJS_PUBLIC_KEY:  'KshW4oBc-AOIE5E47',
-
-  // ── App settings ──────────────────────────────────────────────
-  APP_VERSION:   '2.1.6-clean',
-  STORAGE_KEY:   'ps_v2_data',
-
-  // ── Payment methods ───────────────────────────────────────────
-  PAYMENT_METHODS: 'Chime · Cash App · Venmo · PayPal',
-  CHIME:    '$Donovan-lefebvre-1',
-  CASHAPP:  '$donovanezell',
-  VENMO:    '@donovan-lefebvre',
-  PAYPAL:   'Donlefebvre',
-};
+// PS_CONFIG now lives in config.js (loaded above). Guard in case that file did not upload.
+if (!window.PS_CONFIG) { alert('config.js did not load. Upload config.js next to index.html.'); throw new Error('config.js missing'); }
 
 
 // ── APP ───────────────────────────────────────────────────────────
