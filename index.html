@@ -441,7 +441,7 @@ const formatQuote = (base) =>
 
 const SYS_PROMPT = `You are the AI secretary for ${C.OWNER_NAME}, a Jacksonville FL handyman.
 Phone: ${C.PHONE}. Website: ${C.WEBSITE}.
-Verified on TaskRabbit. Previously 5-star rated on Angi and Wayfair.
+${C.CLAIM}
 Services (starting prices — NEVER quote final prices):
 TV Mounting from $50, Furniture Assembly from $40, Drywall Patching from $50,
 Power Washing from $100, Gutter Cleaning from $80, Door Locks from $40,
@@ -654,7 +654,7 @@ const PLATS = [
     id:'craigslist', icon:'📋', name:'Craigslist', color:'#f7a24f', bg:'rgba(247,162,79,.12)',
     post:'https://jacksonville.craigslist.org/post/sss',
     tips:['Post under Services > Skilled Trades','Renew every 48hrs free — stays at top','Plain text with clear sections works best'],
-    fn:t=>`Write a Craigslist Services ad for Jacksonville FL handyman ${C.OWNER_NAME}. Topic:"${t}". Format: ALL-CAPS TITLE first line, then local hook, then SERVICES section with "starting at" prices (NO final prices), then ABOUT (verified on TaskRabbit, previously 5-star rated on Angi and Wayfair, free estimates), then CONTACT with ${C.PHONE} and ${C.WEBSITE} and payment methods. Plain text only. Under 280 words.`,
+    fn:t=>`Write a Craigslist Services ad for Jacksonville FL handyman ${C.OWNER_NAME}. Topic:"${t}". Format: ALL-CAPS TITLE first line, then local hook, then SERVICES section with "starting at" prices (NO final prices), then ABOUT (${C.CLAIM} Free estimates), then CONTACT with ${C.PHONE} and ${C.WEBSITE} and payment methods. Plain text only. Under 280 words.`,
   },
   {
     id:'twitter', icon:'🐦', name:'X / Twitter', color:'#1da1f2', bg:'rgba(29,161,242,.12)',
@@ -1016,6 +1016,203 @@ function updateOnlineBanner() {
 // ══════════════════════════════════════════════════════
 // HOME
 // ══════════════════════════════════════════════════════
+// Post mix (2.1.8): log each post; after two text posts in a row, ask for a photo post
+function logPost(kind) {
+  APP_DATA.postLog = (APP_DATA.postLog || []).concat([{ k: kind, t: Date.now() }]).slice(-30);
+  saveData();
+  toast(kind === 'photo' ? 'Photo post logged' : 'Text post logged');
+  render();
+}
+function rPostMix() {
+  const log = APP_DATA.postLog || [];
+  const last2 = log.slice(-2);
+  const needPhoto = last2.length === 2 && last2.every(x => x.k === 'text');
+  const lastPhoto = log.length > 0 && log[log.length - 1].k === 'photo';
+  const accent = needPhoto ? 'var(--ora)' : 'var(--blue)';
+  const title = needPhoto ? 'Time for a photo post' : (lastPhoto ? 'Photo post done' : 'Post mix');
+  const body = needPhoto
+    ? 'Your last 2 posts were text only. Next post should show proof: a before and after from a finished job, a 5-star review screenshot, or you on a job. Photos are what make neighbors trust a handyman.'
+    : (lastPhoto ? 'Nice. The next one can be a regular text post.'
+      : (log.length === 0 ? 'Tap a button each time you post. After two text posts in a row I will remind you to post a photo.' : 'Good mix. Keep alternating: text, text, photo.'));
+  const chips = log.slice(-6).map(x => `<span style="background:${x.k==='photo'?'rgba(61,232,160,.15)':'rgba(79,142,247,.15)'};color:${x.k==='photo'?'var(--grn)':'var(--blue)'};border-radius:20px;padding:2px 9px;font-size:10px;font-weight:800;">${x.k==='photo'?'Photo':'Text'}</span>`).join(' ');
+  return `<div class="card" style="border-left:3px solid ${accent};">
+    <div style="font-size:14px;font-weight:800;margin-bottom:6px;color:${needPhoto?'var(--ora)':'var(--tx)'};">${title}</div>
+    <div style="font-size:12px;color:var(--sub);line-height:1.5;margin-bottom:10px;">${body}</div>
+    ${chips ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${chips}</div>` : ''}
+    <div style="display:flex;gap:8px;">
+      <button onclick="logPost('text')" style="flex:1;padding:10px;border-radius:9px;border:1px solid var(--b2);background:var(--p2);color:var(--tx);font-weight:700;font-size:13px;">I posted text</button>
+      <button onclick="logPost('photo')" style="flex:1;padding:10px;border-radius:9px;border:1px solid var(--b2);background:${needPhoto?'var(--ora)':'var(--p2)'};color:${needPhoto?'#000':'var(--tx)'};font-weight:700;font-size:13px;">I posted a photo</button>
+    </div>
+  </div>`;
+}
+// ===== Photo tray (2.1.9): add many photos at once, kept on this device for posts and reels =====
+const TRAY = { items: [], sel: new Set(), db: null, help: false, g: null };
+function trayDB() {
+  return new Promise((res, rej) => {
+    if (TRAY.db) return res(TRAY.db);
+    if (!window.indexedDB) return rej(new Error('storage not available'));
+    const rq = indexedDB.open('ps_media', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('items', { keyPath: 'id' });
+    rq.onsuccess = () => { TRAY.db = rq.result; res(TRAY.db); };
+    rq.onerror = () => rej(rq.error);
+  });
+}
+function trayTx(mode, fn) {
+  return trayDB().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('items', mode);
+    const out = fn(tx.objectStore('items'));
+    tx.oncomplete = () => res(out && out.result !== undefined ? out.result : undefined);
+    tx.onerror = () => rej(tx.error);
+    tx.onabort = () => rej(tx.error);
+  }));
+}
+async function trayLoad() {
+  try {
+    const all = (await trayTx('readonly', st => st.getAll())) || [];
+    all.sort((a, b) => b.added - a.added);
+    TRAY.items.forEach(i => { try { URL.revokeObjectURL(i.url); } catch (e) {} });
+    TRAY.items = all.map(r => ({ id: r.id, name: r.name, added: r.added, url: URL.createObjectURL(r.thumb) }));
+    render();
+  } catch (e) {}
+}
+async function trayProcess(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); }
+  catch (e) {
+    bmp = await new Promise((res, rej) => {
+      const u = URL.createObjectURL(file); const im = new Image();
+      im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = rej; im.src = u;
+    });
+  }
+  const W = bmp.width, H = bmp.height;
+  const mk = max => new Promise(res => {
+    const k = Math.min(1, max / Math.max(W, H));
+    const c = document.createElement('canvas');
+    c.width = Math.round(W * k); c.height = Math.round(H * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    c.toBlob(b => res(b), 'image/jpeg', 0.85);
+  });
+  const full = await mk(1600), thumb = await mk(240);
+  if (bmp.close) bmp.close();
+  return { full, thumb, w: W, h: H };
+}
+async function trayAddFiles(files, quiet) {
+  const list = Array.from(files || []).filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name || ''));
+  if (!list.length) { if (!quiet) toast('No photos selected'); return 0; }
+  let n = 0;
+  for (const f of list) {
+    try {
+      const p = await trayProcess(f);
+      if (!p.full || !p.thumb) continue;
+      await trayTx('readwrite', st => st.put({ id: 'm' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), name: f.name || 'photo.jpg', added: Date.now(), full: p.full, thumb: p.thumb, w: p.w, h: p.h }));
+      n++;
+    } catch (e) {}
+  }
+  await trayLoad();
+  if (!quiet) toast(n + ' photo' + (n === 1 ? '' : 's') + ' added' + (n < list.length ? ' (' + (list.length - n) + ' failed)' : ''));
+  return n;
+}
+function trayPick() {
+  const i = document.createElement('input');
+  i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.style.display = 'none';
+  i.onchange = () => { trayAddFiles(i.files); setTimeout(() => i.remove(), 1500); };
+  document.body.appendChild(i); i.click();
+}
+function traySel(id) { if (TRAY.sel.has(id)) TRAY.sel.delete(id); else TRAY.sel.add(id); render(); }
+async function trayDelete() {
+  const ids = Array.from(TRAY.sel);
+  if (!ids.length) return;
+  if (!confirm('Delete ' + ids.length + ' photo' + (ids.length === 1 ? '' : 's') + ' from the tray?')) return;
+  try { await trayTx('readwrite', st => { ids.forEach(id => st.delete(id)); }); } catch (e) {}
+  TRAY.sel.clear(); await trayLoad();
+}
+function trayFull(id) { return trayTx('readonly', st => st.get(id)).then(r => r && r.full); }
+// Google Photos (Picker API). Needs C.GOOGLE_CLIENT_ID from a one-time Google Cloud setup.
+function trayGoogle() {
+  if (!C.GOOGLE_CLIENT_ID) { TRAY.help = !TRAY.help; render(); return; }
+  if (!(window.google && google.accounts && google.accounts.oauth2)) { toast('Google sign-in is still loading, tap again in a moment'); return; }
+  const fail = m => { TRAY.g = null; render(); toast('Google Photos: ' + m); };
+  try {
+    const tc = google.accounts.oauth2.initTokenClient({
+      client_id: C.GOOGLE_CLIENT_ID,
+      scope: 'https://www.googleapis.com/auth/photospicker.mediaitems.readonly',
+      callback: async tr => { if (tr.error) return fail(tr.error); try { await trayGoogleRun(tr.access_token); } catch (e) { fail(e.message || 'failed'); } },
+      error_callback: e => fail((e && e.type) || 'sign-in cancelled')
+    });
+    tc.requestAccessToken({ prompt: '' });
+  } catch (e) { fail(e.message || 'could not start'); }
+}
+async function trayGoogleRun(token) {
+  const H = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
+  const r = await fetch('https://photospicker.googleapis.com/v1/sessions', { method: 'POST', headers: H, body: JSON.stringify({ pickingConfig: { maxItemCount: '40' } }) });
+  if (!r.ok) throw new Error('could not start (' + r.status + ')');
+  const ses = await r.json();
+  TRAY.g = { state: 'pick', uri: ses.pickerUri + '/autoclose' }; render();
+  const every = Math.max(2000, (parseFloat((ses.pollingConfig && ses.pollingConfig.pollInterval) || '3') || 3) * 1000);
+  const t0 = Date.now(); let cur = ses;
+  while (!cur.mediaItemsSet) {
+    if (Date.now() - t0 > 10 * 60 * 1000) throw new Error('timed out waiting for your selection');
+    await new Promise(res => setTimeout(res, every));
+    const g = await fetch('https://photospicker.googleapis.com/v1/sessions/' + ses.id, { headers: H });
+    if (!g.ok) throw new Error('lost the session (' + g.status + ')');
+    cur = await g.json();
+  }
+  TRAY.g = { state: 'load' }; render();
+  let items = [], tok = '';
+  do {
+    const l = await fetch('https://photospicker.googleapis.com/v1/mediaItems?sessionId=' + ses.id + '&pageSize=100' + (tok ? '&pageToken=' + tok : ''), { headers: H });
+    if (!l.ok) throw new Error('could not list photos (' + l.status + ')');
+    const d = await l.json(); items = items.concat(d.mediaItems || []); tok = d.nextPageToken || '';
+  } while (tok);
+  let n = 0;
+  for (const it of items) {
+    const mf = it.mediaFile || {};
+    if (!/^image\//.test(mf.mimeType || '')) continue;
+    try {
+      const b = await fetch(mf.baseUrl + '=w1600-h1600', { headers: { Authorization: 'Bearer ' + token } });
+      if (!b.ok) continue;
+      const blob = await b.blob();
+      n += await trayAddFiles([new File([blob], mf.filename || 'google-photo.jpg', { type: mf.mimeType })], true);
+    } catch (e) {}
+  }
+  fetch('https://photospicker.googleapis.com/v1/sessions/' + ses.id, { method: 'DELETE', headers: H }).catch(() => {});
+  TRAY.g = null; render();
+  toast(n ? n + ' photo' + (n === 1 ? '' : 's') + ' added from Google Photos' : 'No photos could be downloaded (picked ' + items.length + ')');
+}
+function rTray() {
+  const n = TRAY.items.length, sel = TRAY.sel.size, g = TRAY.g;
+  const thumbs = TRAY.items.slice(0, 24).map(i => {
+    const on = TRAY.sel.has(i.id);
+    return `<div onclick="traySel('${i.id}')" style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:2px solid ${on ? 'var(--ora)' : 'transparent'};"><img src="${i.url}" style="width:100%;height:100%;object-fit:cover;display:block;">${on ? '<div style="position:absolute;top:3px;right:3px;background:var(--ora);color:#000;border-radius:50%;width:18px;height:18px;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;">&#10003;</div>' : ''}</div>`;
+  }).join('');
+  const btn = 'flex:1;padding:10px;border-radius:9px;border:1px solid var(--b2);background:var(--p2);color:var(--tx);font-weight:700;font-size:13px;';
+  const gBox = g ? (g.state === 'pick'
+    ? `<div style="background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.3);border-radius:9px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.5;">Tap the button, choose your photos in Google Photos, then come back here.<br><a href="${g.uri}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;background:var(--blue);color:#fff;padding:9px 14px;border-radius:9px;font-weight:800;text-decoration:none;">Open Google Photos</a></div>`
+    : `<div style="font-size:12px;color:var(--sub);margin-bottom:10px;">Bringing your photos in...</div>`) : '';
+  const help = TRAY.help ? `<div style="background:var(--p2);border:1px solid var(--b2);border-radius:9px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.6;color:var(--sub);">
+    <b style="color:var(--tx);">One-time Google setup (about 10 minutes)</b><br>
+    1. <a href="https://console.cloud.google.com/projectcreate" target="_blank" style="color:var(--blue);">Create a project</a> named PageSecretary.<br>
+    2. <a href="https://console.cloud.google.com/apis/library/photospicker.googleapis.com" target="_blank" style="color:var(--blue);">Enable the Photos Picker API</a>.<br>
+    3. <a href="https://console.cloud.google.com/auth/overview" target="_blank" style="color:var(--blue);">Set up the consent screen</a>: External, add your Google account as a test user, add the photospicker.mediaitems.readonly scope.<br>
+    4. <a href="https://console.cloud.google.com/auth/clients" target="_blank" style="color:var(--blue);">Create a Web client</a> with the origin https://donovanezell12-hue.github.io, then paste the Client ID into config.js (GOOGLE_CLIENT_ID).</div>` : '';
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <div style="font-size:14px;font-weight:800;">Photo tray</div>
+      <div style="font-size:11px;color:var(--mu);">${n} photo${n === 1 ? '' : 's'}${sel ? ' | ' + sel + ' selected' : ''}</div>
+    </div>
+    <div style="font-size:12px;color:var(--sub);line-height:1.5;margin-bottom:10px;">Add photos once, then use them for posts and reels. Tap a photo to select it.</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <button onclick="trayPick()" style="${btn}background:var(--blue);color:#fff;border-color:var(--blue);">Add photos</button>
+      <button onclick="trayGoogle()" style="${btn}">Google Photos</button>
+    </div>
+    ${help}${gBox}
+    ${n ? `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;">${thumbs}</div>` : ''}
+    ${sel ? `<button onclick="trayDelete()" style="${btn}width:100%;color:var(--red);">Delete selected (${sel})</button>` : ''}
+    ${n && !sel ? '<div style="font-size:11px;color:var(--mu);">Next step: make a reel from the photos you select.</div>' : ''}
+  </div>`;
+}
+try { trayLoad(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+if (C.GOOGLE_CLIENT_ID) { const gs = document.createElement('script'); gs.src = 'https://accounts.google.com/gsi/client'; gs.async = true; document.head.appendChild(gs); }
 function rHome() {
   if (S.activePricing) {
     const p = PRICING.find(x => x.id === S.activePricing);
@@ -1076,6 +1273,10 @@ function rHome() {
       <div style="font-size:10px;color:var(--mu);">v${C.APP_VERSION}</div>
     </div>
   </div>
+
+  ${rPostMix()}
+
+  ${rTray()}
 
   <!-- ══ CONTROL CENTER ══ -->
   <div style="font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-bottom:-2px;">⚡ Control Center</div>
@@ -1366,7 +1567,7 @@ function savePlatStat(platId) {
 
 async function genGroupPost() {
   S.groupLoading = true; render();
-  S.groupPost = await ai(`Write a short natural Facebook group post for Jacksonville FL handyman ${C.OWNER_NAME} looking for local work. TV mounting from $50, furniture assembly from $40, drywall from $50, Minor plumbing free estimate. Verified on TaskRabbit, previously 5-star on Angi and Wayfair. Sound like a genuine neighbor. CTA to DM or call ${C.PHONE}. Website ${C.WEBSITE}. Under 130 words.`);
+  S.groupPost = await ai(`Write a short natural Facebook group post for Jacksonville FL handyman ${C.OWNER_NAME} looking for local work. TV mounting from $50, furniture assembly from $40, drywall from $50, Minor plumbing free estimate. ${C.CLAIM} Sound like a genuine neighbor. CTA to DM or call ${C.PHONE}. Website ${C.WEBSITE}. Under 130 words.`);
   S.groupLoading = false; render();
 }
 
@@ -2271,7 +2472,7 @@ async function genClAd(zid, zname) {
   const topSvcs = zone ? Object.entries(zone.sc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>SM[k]?.l||k).join(', ') : 'repairs';
   S[ak] = await ai(
     `Write a Craigslist Services ad for ${C.OWNER_NAME}, Jacksonville FL handyman targeting ${zname} homeowners. Top services needed: ${topSvcs}.
-Format exactly: [ALL CAPS TITLE mentioning ${zname}]\n[blank line]\n[1-2 sentence local opener]\n[blank line]\nSERVICES (starting prices only — NEVER final):\n- TV Mounting — starting at $50\n- Furniture Assembly — starting at $40/item\n- Drywall Patching — starting at $50\n- Power Washing — starting at $100\n- Gutter Cleaning — starting at $80\n- Gate Installation & Repair — starting at $75\n- Plumbing — free estimate\n- All repairs & custom jobs — free estimate\n[blank line]\nABOUT ME:\nVerified on TaskRabbit. Previously 5-star rated on Angi and Wayfair. Free estimates. No deposit. Satisfaction guaranteed.\n[blank line]\nCONTACT & BOOK:\nCall/Text: ${C.PHONE}\nBook online: ${C.WEBSITE}\nPayment: ${C.PAYMENT_METHODS}`,
+Format exactly: [ALL CAPS TITLE mentioning ${zname}]\n[blank line]\n[1-2 sentence local opener]\n[blank line]\nSERVICES (starting prices only — NEVER final):\n- TV Mounting — starting at $50\n- Furniture Assembly — starting at $40/item\n- Drywall Patching — starting at $50\n- Power Washing — starting at $100\n- Gutter Cleaning — starting at $80\n- Gate Installation & Repair — starting at $75\n- Plumbing — free estimate\n- All repairs & custom jobs — free estimate\n[blank line]\nABOUT ME:\n${C.CLAIM} Free estimates. No deposit. Satisfaction guaranteed.\n[blank line]\nCONTACT & BOOK:\nCall/Text: ${C.PHONE}\nBook online: ${C.WEBSITE}\nPayment: ${C.PAYMENT_METHODS}`,
     'Write only the ad text as instructed. No preamble.'
   );
   S[lk]=false;render();
@@ -3427,7 +3628,7 @@ Services & starting prices:
 💧 Plumbing — free estimate
 And much more — free estimates on everything!
 
-Verified on TaskRabbit. Previously 5-star rated on Angi and Wayfair.
+${C.CLAIM}
 No deposit. Satisfaction guaranteed.
 
 📱 ${C.PHONE}

@@ -19,6 +19,8 @@ window.PS_CONFIG = {
   MY_EMAIL:      'hdaiofficial@gmail.com',
 
   // ── AI Config ─────────────────────────────────────────────────
+  CLAIM: 'Verified on TaskRabbit. Previously 5-star rated on Angi and Wayfair.',  // change here once, used in every post prompt
+  GOOGLE_CLIENT_ID: '',  // paste your Google OAuth Client ID here to turn on the Google Photos button
   AI_ENDPOINT:   (window.PS_AI_ENDPOINT || '/ai'),   // set in config.js (Cloudflare Worker URL)
   AI_MODEL:      'claude-sonnet-4-6',
   AI_MAX_TOKENS: 1000,
@@ -33,7 +35,7 @@ window.PS_CONFIG = {
   EMAILJS_PUBLIC_KEY:  'KshW4oBc-AOIE5E47',
 
   // ── App settings ──────────────────────────────────────────────
-  APP_VERSION:   '2.1.7-config',
+  APP_VERSION:   '2.1.9-photos',
   STORAGE_KEY:   'ps_v2_data',
 
   // ── Payment methods ───────────────────────────────────────────

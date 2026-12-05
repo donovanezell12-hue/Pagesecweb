@@ -6,7 +6,7 @@
 // This version pre-caches the app shell on install so the app can genuinely
 // open and be used (existing data, existing UI) with no connection.
 
-const CACHE_NAME = 'pagesecretary-shell-v8-config';
+const CACHE_NAME = 'pagesecretary-shell-v10-photos';
 const APP_SHELL = [
   './',
   './index.html',
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (event) => {
   const url = event.request.url;
 
   // Never cache or intercept AI/email API calls — always go to network.
-  if (url.includes('workers.dev') || url.includes('onrender.com') || url.includes('emailjs') || url.includes('api.anthropic.com') || new URL(url).pathname === '/ai') {
+  if (url.includes('workers.dev') || url.includes('googleapis.com') || url.includes('googleusercontent.com') || url.includes('accounts.google.com') || url.includes('onrender.com') || url.includes('emailjs') || url.includes('api.anthropic.com') || new URL(url).pathname === '/ai') {
     return;
   }
 
