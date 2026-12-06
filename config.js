@@ -7,6 +7,10 @@ window.PS_AI_ENDPOINT = "https://ps-ai.donovanezell12.workers.dev";
 
 window.PS_CONFIG = {
   // ── Business Info ─────────────────────────────────────────────
+  // EDITION: 'owner' = your private version. 'public' = customer version.
+  // For a customer version, ship config.public.js as config.js. NEVER ship this file. See PUBLIC_EDITION_CHECKLIST.txt.
+  EDITION:       'owner',
+  BUSINESS_NAME: 'Jax Best Handyman',
   OWNER_NAME:    'Donovan Lefebvre',
   PHONE:         '(904) 526-6880',
   PHONE_RAW:     '9045266880',
@@ -20,7 +24,7 @@ window.PS_CONFIG = {
 
   // ── AI Config ─────────────────────────────────────────────────
   CLAIM: 'Verified on TaskRabbit. Previously 5-star rated on Angi and Wayfair.',  // change here once, used in every post prompt
-  GOOGLE_CLIENT_ID: '',  // paste your Google OAuth Client ID here to turn on the Google Photos button
+  GOOGLE_CLIENT_ID: '705155889984-n4r2lpj3en301o0b5ak3tkad6tnngpa5.apps.googleusercontent.com',  // paste your Google OAuth Client ID here to turn on the Google Photos button
   AI_ENDPOINT:   (window.PS_AI_ENDPOINT || '/ai'),   // set in config.js (Cloudflare Worker URL)
   AI_MODEL:      'claude-sonnet-4-6',
   AI_MAX_TOKENS: 1000,
@@ -35,7 +39,7 @@ window.PS_CONFIG = {
   EMAILJS_PUBLIC_KEY:  'KshW4oBc-AOIE5E47',
 
   // ── App settings ──────────────────────────────────────────────
-  APP_VERSION:   '2.1.9-photos',
+  APP_VERSION:   '2.1.12-gphotos',
   STORAGE_KEY:   'ps_v2_data',
 
   // ── Payment methods ───────────────────────────────────────────

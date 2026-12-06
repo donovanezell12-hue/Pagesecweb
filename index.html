@@ -433,6 +433,9 @@ if (!window.PS_CONFIG) { alert('config.js did not load. Upload config.js next to
 // CONSTANTS & CONFIG
 // ══════════════════════════════════════════════════════
 const C = window.PS_CONFIG;
+// Edition switch: 'owner' = your private version, 'public' = customer version (see PUBLIC_EDITION_CHECKLIST.txt)
+const IS_OWNER = C.EDITION !== 'public';
+try { const el = document.querySelector('.tsub'); if (el) el.innerHTML = el.innerHTML.replace('Donovan', String(C.OWNER_NAME || '').split(' ')[0]).replace('Jacksonville', String(C.LOCATION || '').split(',')[0]); } catch (e) {}
 
 // ── QUOTE HELPER — auto-inserts call/text numbers everywhere ──────
 // Use this for every customer-facing quote. Numbers come from config only.
@@ -810,7 +813,7 @@ const S = {
   earningsForm: { amount:'', source:'Job', note:'' },
 
   // Reels
-  reelsTab: 'studio',
+  reelsTab: 'make',
   reelPhotoType: 'before_after', reelService: 'TV Mounting', reelPlatform: 'facebook',
   reelPhotos: [], reelScript: null, reelLoading: false,
   reelForm: { title:'', caption:'', notes:'', service:'TV Mounting', platform:'facebook', status:'draft', videoUrl:'' },
@@ -864,7 +867,7 @@ function ai(prompt, sys = SYS_PROMPT, opts = {}) {
 // ---- AI output cleanup: no asterisks / double dashes / em dashes in posts ----
 function cleanAI(t){ return String(t).replace(/\*+/g,'').replace(/--+/g,'-').replace(/\s—\s/g,' - ').replace(/—/g,'-'); }
 // Phone guard (2.1.6): any (904) number in AI output or saved posts becomes the one number in C.PHONE
-function fixPhones(t){ const re=/\(?\b904\)?[\s.\-]?\d{3}[\s.\-]?\d{4}\b/g; return String(t).replace(re,function(m){ return m.replace(/\D/g,'').slice(-10)===C.PHONE_RAW ? m : C.PHONE; }); }
+function fixPhones(t){ if (!IS_OWNER) return String(t); const re=/\(?\b904\)?[\s.\-]?\d{3}[\s.\-]?\d{4}\b/g; return String(t).replace(re,function(m){ return m.replace(/\D/g,'').slice(-10)===C.PHONE_RAW ? m : C.PHONE; }); }
 
 // ---- Usage radar (Groq free tier: ~1,000 requests/day, ~200K tokens/day, 8K tokens/min) ----
 const RADAR = { REQ: 1000, TOK: 200000, WARN: 0.70, RED: 0.90 };
@@ -1068,7 +1071,7 @@ function trayTx(mode, fn) {
 }
 async function trayLoad() {
   try {
-    const all = (await trayTx('readonly', st => st.getAll())) || [];
+    let all = []; try { all = (await trayTx('readonly', st => st.getAll())) || []; } catch (e) {} all = all.concat(TRAY.mem || []);
     all.sort((a, b) => b.added - a.added);
     TRAY.items.forEach(i => { try { URL.revokeObjectURL(i.url); } catch (e) {} });
     TRAY.items = all.map(r => ({ id: r.id, name: r.name, added: r.added, url: URL.createObjectURL(r.thumb) }));
@@ -1076,40 +1079,49 @@ async function trayLoad() {
   } catch (e) {}
 }
 async function trayProcess(file) {
-  let bmp;
-  try { bmp = await createImageBitmap(file); }
-  catch (e) {
-    bmp = await new Promise((res, rej) => {
-      const u = URL.createObjectURL(file); const im = new Image();
-      im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = rej; im.src = u;
-    });
+  let bmp = null, lastErr = '';
+  try { bmp = await createImageBitmap(file); } catch (e) { lastErr = String(e && e.message || e); }
+  if (!bmp) {
+    try {
+      bmp = await new Promise((res, rej) => {
+        const u = URL.createObjectURL(file); const im = new Image();
+        im.onload = () => { res(im); setTimeout(() => URL.revokeObjectURL(u), 3000); };
+        im.onerror = () => rej(new Error('browser could not open this photo'));
+        im.src = u;
+      });
+    } catch (e) { throw new Error(lastErr || e.message); }
   }
   const W = bmp.width, H = bmp.height;
-  const mk = max => new Promise(res => {
+  if (!W || !H) throw new Error('photo has no size');
+  const mk = max => new Promise((res, rej) => {
     const k = Math.min(1, max / Math.max(W, H));
     const c = document.createElement('canvas');
-    c.width = Math.round(W * k); c.height = Math.round(H * k);
+    c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k));
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    c.toBlob(b => res(b), 'image/jpeg', 0.85);
+    c.toBlob(bl => bl ? res(bl) : rej(new Error('could not make a copy of the photo')), 'image/jpeg', 0.85);
   });
   const full = await mk(1600), thumb = await mk(240);
   if (bmp.close) bmp.close();
   return { full, thumb, w: W, h: H };
 }
 async function trayAddFiles(files, quiet) {
-  const list = Array.from(files || []).filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name || ''));
-  if (!list.length) { if (!quiet) toast('No photos selected'); return 0; }
-  let n = 0;
-  for (const f of list) {
+  const list = Array.from(files || []).filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || ''));
+  if (!list.length) { TRAY.msg = 'No photos came through. Pick photos (not videos or files).'; render(); return 0; }
+  let n = 0, firstErr = '';
+  for (let k = 0; k < list.length; k++) {
+    const f = list[k];
+    TRAY.msg = 'Adding photo ' + (k + 1) + ' of ' + list.length + '...'; if (!quiet) render();
     try {
       const p = await trayProcess(f);
-      if (!p.full || !p.thumb) continue;
-      await trayTx('readwrite', st => st.put({ id: 'm' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), name: f.name || 'photo.jpg', added: Date.now(), full: p.full, thumb: p.thumb, w: p.w, h: p.h }));
+      const rec = { id: 'm' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), name: f.name || 'photo.jpg', added: Date.now(), full: p.full, thumb: p.thumb, w: p.w, h: p.h };
+      try { await trayTx('readwrite', st => st.put(rec)); }
+      catch (e) { TRAY.mem = (TRAY.mem || []).concat([rec]); }   // storage refused: keep it for this session
       n++;
-    } catch (e) {}
+    } catch (e) { if (!firstErr) firstErr = String(e && e.message || e); }
   }
   await trayLoad();
-  if (!quiet) toast(n + ' photo' + (n === 1 ? '' : 's') + ' added' + (n < list.length ? ' (' + (list.length - n) + ' failed)' : ''));
+  TRAY.msg = n + ' of ' + list.length + ' photo' + (list.length === 1 ? '' : 's') + ' added' + (firstErr ? '. Problem: ' + firstErr : '') + (TRAY.mem && TRAY.mem.length ? ' (kept for this session only)' : '');
+  render();
   return n;
 }
 function trayPick() {
@@ -1126,12 +1138,12 @@ async function trayDelete() {
   try { await trayTx('readwrite', st => { ids.forEach(id => st.delete(id)); }); } catch (e) {}
   TRAY.sel.clear(); await trayLoad();
 }
-function trayFull(id) { return trayTx('readonly', st => st.get(id)).then(r => r && r.full); }
+function trayFull(id) { const m = (TRAY.mem || []).find(x => x.id === id); if (m) return Promise.resolve(m.full); return trayTx('readonly', st => st.get(id)).then(r => r && r.full); }
 // Google Photos (Picker API). Needs C.GOOGLE_CLIENT_ID from a one-time Google Cloud setup.
 function trayGoogle() {
   if (!C.GOOGLE_CLIENT_ID) { TRAY.help = !TRAY.help; render(); return; }
   if (!(window.google && google.accounts && google.accounts.oauth2)) { toast('Google sign-in is still loading, tap again in a moment'); return; }
-  const fail = m => { TRAY.g = null; render(); toast('Google Photos: ' + m); };
+  const fail = m => { TRAY.g = null; TRAY.msg = 'Google Photos problem: ' + m; render(); toast('Google Photos: ' + m); };
   try {
     const tc = google.accounts.oauth2.initTokenClient({
       client_id: C.GOOGLE_CLIENT_ID,
@@ -1143,8 +1155,9 @@ function trayGoogle() {
   } catch (e) { fail(e.message || 'could not start'); }
 }
 async function trayGoogleRun(token) {
-  const H = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
-  const r = await fetch('https://photospicker.googleapis.com/v1/sessions', { method: 'POST', headers: H, body: JSON.stringify({ pickingConfig: { maxItemCount: '40' } }) });
+  const H = { Authorization: 'Bearer ' + token };
+  const HJ = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
+  const r = await fetch('https://photospicker.googleapis.com/v1/sessions', { method: 'POST', headers: HJ, body: JSON.stringify({ pickingConfig: { maxItemCount: '40' } }) });
   if (!r.ok) throw new Error('could not start (' + r.status + ')');
   const ses = await r.json();
   TRAY.g = { state: 'pick', uri: ses.pickerUri + '/autoclose' }; render();
@@ -1164,32 +1177,33 @@ async function trayGoogleRun(token) {
     if (!l.ok) throw new Error('could not list photos (' + l.status + ')');
     const d = await l.json(); items = items.concat(d.mediaItems || []); tok = d.nextPageToken || '';
   } while (tok);
-  let n = 0;
+  let n = 0, dlErr = '';
   for (const it of items) {
     const mf = it.mediaFile || {};
     if (!/^image\//.test(mf.mimeType || '')) continue;
     try {
       const b = await fetch(mf.baseUrl + '=w1600-h1600', { headers: { Authorization: 'Bearer ' + token } });
-      if (!b.ok) continue;
+      if (!b.ok) { dlErr = dlErr || ('download refused (' + b.status + ')'); continue; }
       const blob = await b.blob();
       n += await trayAddFiles([new File([blob], mf.filename || 'google-photo.jpg', { type: mf.mimeType })], true);
-    } catch (e) {}
+    } catch (e) { dlErr = dlErr || String(e && e.message || e); }
   }
   fetch('https://photospicker.googleapis.com/v1/sessions/' + ses.id, { method: 'DELETE', headers: H }).catch(() => {});
-  TRAY.g = null; render();
-  toast(n ? n + ' photo' + (n === 1 ? '' : 's') + ' added from Google Photos' : 'No photos could be downloaded (picked ' + items.length + ')');
+  TRAY.g = null;
+  TRAY.msg = n ? n + ' photo' + (n === 1 ? '' : 's') + ' added from Google Photos' : 'You picked ' + items.length + ' photo' + (items.length === 1 ? '' : 's') + ' but none could be downloaded' + (dlErr ? ' (' + dlErr + ')' : '') + '. Tell Claude this message.';
+  render(); toast(TRAY.msg);
 }
 function rTray() {
   const n = TRAY.items.length, sel = TRAY.sel.size, g = TRAY.g;
   const thumbs = TRAY.items.slice(0, 24).map(i => {
     const on = TRAY.sel.has(i.id);
-    return `<div onclick="traySel('${i.id}')" style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:2px solid ${on ? 'var(--ora)' : 'transparent'};"><img src="${i.url}" style="width:100%;height:100%;object-fit:cover;display:block;">${on ? '<div style="position:absolute;top:3px;right:3px;background:var(--ora);color:#000;border-radius:50%;width:18px;height:18px;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;">&#10003;</div>' : ''}</div>`;
+    return `<div onclick="traySel('${i.id}')" style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:2px solid ${on ? 'var(--ora)' : 'transparent'};"><img src="${i.url}" style="width:100%;height:100%;object-fit:cover;display:block;">${on ? '<div style="position:absolute;top:3px;right:3px;background:var(--ora);color:#000;border-radius:50%;width:18px;height:18px;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;">' + (Array.from(TRAY.sel).indexOf(i.id) + 1) + '</div>' : ''}</div>`;
   }).join('');
   const btn = 'flex:1;padding:10px;border-radius:9px;border:1px solid var(--b2);background:var(--p2);color:var(--tx);font-weight:700;font-size:13px;';
   const gBox = g ? (g.state === 'pick'
     ? `<div style="background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.3);border-radius:9px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.5;">Tap the button, choose your photos in Google Photos, then come back here.<br><a href="${g.uri}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;background:var(--blue);color:#fff;padding:9px 14px;border-radius:9px;font-weight:800;text-decoration:none;">Open Google Photos</a></div>`
     : `<div style="font-size:12px;color:var(--sub);margin-bottom:10px;">Bringing your photos in...</div>`) : '';
-  const help = TRAY.help ? `<div style="background:var(--p2);border:1px solid var(--b2);border-radius:9px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.6;color:var(--sub);">
+  const help = TRAY.help && IS_OWNER ? `<div style="background:var(--p2);border:1px solid var(--b2);border-radius:9px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.6;color:var(--sub);">
     <b style="color:var(--tx);">One-time Google setup (about 10 minutes)</b><br>
     1. <a href="https://console.cloud.google.com/projectcreate" target="_blank" style="color:var(--blue);">Create a project</a> named PageSecretary.<br>
     2. <a href="https://console.cloud.google.com/apis/library/photospicker.googleapis.com" target="_blank" style="color:var(--blue);">Enable the Photos Picker API</a>.<br>
@@ -1202,10 +1216,11 @@ function rTray() {
     </div>
     <div style="font-size:12px;color:var(--sub);line-height:1.5;margin-bottom:10px;">Add photos once, then use them for posts and reels. Tap a photo to select it.</div>
     <div style="display:flex;gap:8px;margin-bottom:10px;">
-      <button onclick="trayPick()" style="${btn}background:var(--blue);color:#fff;border-color:var(--blue);">Add photos</button>
-      <button onclick="trayGoogle()" style="${btn}">Google Photos</button>
+      <label style="${btn}background:var(--blue);color:#fff;border-color:var(--blue);display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;">Add photos<input type="file" accept="image/*" multiple onchange="trayAddFiles(this.files);this.value=''" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;"></label>
+      ${(IS_OWNER || C.GOOGLE_CLIENT_ID) ? `<button onclick="trayGoogle()" style="${btn}">Google Photos</button>` : ''}
     </div>
     ${help}${gBox}
+    ${TRAY.msg ? `<div style="font-size:11px;color:var(--sub);margin-bottom:10px;line-height:1.5;">${TRAY.msg}</div>` : ''}
     ${n ? `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;">${thumbs}</div>` : ''}
     ${sel ? `<button onclick="trayDelete()" style="${btn}width:100%;color:var(--red);">Delete selected (${sel})</button>` : ''}
     ${n && !sel ? '<div style="font-size:11px;color:var(--mu);">Next step: make a reel from the photos you select.</div>' : ''}
@@ -1972,15 +1987,213 @@ function useQuote(){const q=S.quotes[S.qSel];if(!q)return;S.draftBrief=`Share th
 // ══════════════════════════════════════════════════════
 // REELS STUDIO
 // ══════════════════════════════════════════════════════
+// ===== Reel Maker (2.1.10): photos from the tray become a finished vertical video =====
+const REEL = { tpl: 'ba', sec: 3, motion: 'zoom', hd: false, service: 'TV Mounting', hook: '', hooks: [], hooksBusy: false, capBusy: false, busy: false, prog: 0, out: null, caption: '', err: '', test: null };
+const REEL_TPLS = [
+  { id: 'ba', n: 'Before and After', d: 'First photo tagged BEFORE, last tagged AFTER' },
+  { id: 'show', n: 'Job Showcase', d: 'Clean slideshow of your best work' },
+  { id: 'tip', n: 'Quick Tip', d: 'STEP 1, STEP 2... on each photo' }
+];
+const REEL_SERVICES = ['TV Mounting', 'Furniture Assembly', 'Drywall Patching', 'Power Washing', 'Gutter Cleaning', 'Door Lock Replace', 'Shelf and Rod Install', 'Light Fixture Swap', 'Minor Plumbing', 'General Repairs'];
+function reelPick(kind, v) { REEL[kind] = v; render(); }
+function reelMime() {
+  const c = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+}
+function reelWrap(ctx, text, maxW) {
+  const words = String(text).split(/\s+/), lines = []; let cur = '';
+  words.forEach(w => { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+  if (cur) lines.push(cur); return lines;
+}
+async function reelRender(ids, o, onProg) {
+  const mime = reelMime(); if (!mime) throw new Error('This browser cannot record video. Try Safari on iPhone or Chrome.');
+  const W = o.hd ? 1080 : 720, Hh = o.hd ? 1920 : 1280, s = W / 720;
+  const sec = o.sec, tr = Math.min(0.5, sec / 3), endSec = o.endSec || 3;
+  const imgs = [];
+  for (const id of ids) { const bl = await trayFull(id); if (bl) imgs.push(await createImageBitmap(bl)); }
+  if (imgs.length < 2) throw new Error('Pick at least 2 photos');
+  const n = imgs.length, total = n * sec + endSec;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const ctx = cv.getContext('2d');
+  const FONT = '-apple-system, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const site = String(C.WEBSITE || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+  function photo(i, p, alpha) {
+    const im = imgs[i], sc = Math.max(W / im.width, Hh / im.height);
+    const z = o.motion === 'zoom' ? 1 + 0.08 * p : 1, dx = o.motion === 'zoom' ? (p - 0.5) * 24 * s * (i % 2 ? -1 : 1) : 0;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(W / 2 + dx, Hh / 2); ctx.scale(z, z);
+    ctx.drawImage(im, -im.width * sc / 2, -im.height * sc / 2, im.width * sc, im.height * sc); ctx.restore();
+  }
+  function shade() {
+    let g = ctx.createLinearGradient(0, 0, 0, Hh * 0.3); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh * 0.3);
+    g = ctx.createLinearGradient(0, Hh * 0.72, 0, Hh); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = g; ctx.fillRect(0, Hh * 0.72, W, Hh * 0.28);
+  }
+  function pill(text, x, y, bg, fg, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.font = '800 ' + (34 * s) + 'px ' + FONT;
+    const w = ctx.measureText(text).width + 44 * s, h = 62 * s;
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, h / 2) : ctx.rect(x, y, w, h); ctx.fill();
+    ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 22 * s, y + h / 2 + 1); ctx.restore();
+  }
+  function hookText(text, t) {
+    const a = ease(t / 0.35), out = t > 2.4 ? 1 - ease((t - 2.4) / 0.4) : 1; if (!text || a <= 0 || out <= 0) return;
+    ctx.save(); ctx.globalAlpha = Math.min(a, out); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 ' + (66 * s) + 'px ' + FONT; const lines = reelWrap(ctx, text.toUpperCase(), W * 0.8), lh = 80 * s, y0 = Hh * 0.30 - (lines.length - 1) * lh / 2;
+    ctx.translate(W / 2, 0); const k = 0.7 + 0.3 * a; ctx.scale(k, k);
+    ctx.lineWidth = 12 * s; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.fillStyle = '#fff';
+    lines.forEach((ln, j) => { const y = (y0 + j * lh) / k; ctx.strokeText(ln, 0, y); ctx.fillText(ln, 0, y); });
+    ctx.restore();
+  }
+  function tag(i, local) {
+    let txt = '';
+    if (o.tpl === 'ba') { if (i === 0) txt = 'BEFORE'; else if (i === n - 1) txt = 'AFTER'; }
+    else if (o.tpl === 'tip') txt = 'STEP ' + (i + 1);
+    if (txt) pill(txt, 44 * s, Hh * 0.115, txt === 'AFTER' ? '#3de8a0' : '#f7a24f', '#0b1020', ease(local / 0.3));
+  }
+  function endCard(t) {
+    const a = ease(t / 0.5), g = ctx.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, '#0b1020'); g.addColorStop(1, '#14224a');
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const cx = W / 2, up = (1 - a) * 30 * s;
+    ctx.fillStyle = '#f7a24f'; ctx.font = '900 ' + (58 * s) + 'px ' + FONT; ctx.fillText('FREE ESTIMATES', cx, Hh * 0.30 + up);
+    ctx.fillStyle = '#fff'; ctx.font = '900 ' + (62 * s) + 'px ' + FONT; ctx.fillText('Need a handyman?', cx, Hh * 0.40 + up);
+    ctx.font = '800 ' + (62 * s) + 'px ' + FONT; ctx.fillText(C.PHONE, cx, Hh * 0.52 + up);
+    ctx.fillStyle = '#9db4e8'; ctx.font = '600 ' + (38 * s) + 'px ' + FONT; ctx.fillText(site, cx, Hh * 0.59 + up);
+    ctx.fillStyle = '#fff'; ctx.font = '800 ' + (40 * s) + 'px ' + FONT; ctx.fillText(C.BUSINESS_NAME || '', cx, Hh * 0.70 + up);
+    ctx.fillStyle = '#9db4e8'; ctx.font = '500 ' + (32 * s) + 'px ' + FONT; ctx.fillText(C.LOCATION || '', cx, Hh * 0.745 + up);
+    ctx.restore();
+  }
+  function draw(t) {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, Hh);
+    if (t >= n * sec) {
+      const last = n - 1; photo(last, 1, 1); shade(); endCard(t - n * sec); return;
+    }
+    const i = Math.min(n - 1, Math.floor(t / sec)), local = t - i * sec, p = local / sec;
+    if (i > 0 && local < tr) { photo(i - 1, 1, 1); photo(i, 0, ease(local / tr)); } else photo(i, p, 1);
+    shade(); tag(i, local); if (i === 0) hookText(o.hook, local);
+  }
+  return await new Promise((resolve, reject) => {
+    const stream = cv.captureStream(30), vt = stream.getVideoTracks()[0];
+    let rec; try { rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: o.hd ? 8000000 : 5000000 }); } catch (e) { rec = new MediaRecorder(stream); }
+    const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { imgs.forEach(b => b.close && b.close()); resolve({ blob: new Blob(chunks, { type: (rec.mimeType || mime).split(';')[0] }), mime: (rec.mimeType || mime) }); };
+    rec.onerror = e => reject((e && e.error) || new Error('recorder error'));
+    draw(0); rec.start(500);
+    const t0 = performance.now();
+    (function tick() {
+      const t = (performance.now() - t0) / 1000;
+      if (t >= total) { draw(total - 0.01); if (vt.requestFrame) vt.requestFrame(); setTimeout(() => rec.stop(), 250); return; }
+      draw(t); if (vt.requestFrame) vt.requestFrame(); if (onProg) onProg(t / total);
+      requestAnimationFrame(tick);
+    })();
+  });
+}
+async function reelMake() {
+  const ids = Array.from(TRAY.sel).filter(id => TRAY.items.some(i => i.id === id));
+  if (ids.length < 2) { toast('Pick at least 2 photos first'); return; }
+  if (REEL.out && REEL.out.url && !REEL.out.own) { try { URL.revokeObjectURL(REEL.out.url); } catch (e) {} }
+  REEL.busy = true; REEL.out = null; REEL.err = ''; REEL.prog = 0; REEL.caption = ''; render();
+  try {
+    const t = REEL.test || {};
+    const r = await reelRender(ids, { tpl: REEL.tpl, sec: t.sec || REEL.sec, endSec: t.end || 3, motion: REEL.motion, hd: REEL.hd, hook: REEL.hook }, p => {
+      REEL.prog = p; const f = document.getElementById('reel-fill'), l = document.getElementById('reel-pt');
+      if (f) f.style.width = Math.round(p * 100) + '%'; if (l) l.textContent = 'Making your reel... ' + Math.round(p * 100) + '%';
+    });
+    if (!r.blob || r.blob.size < 2000) throw new Error('The video came out empty. Keep this screen open while it renders and try again.');
+    REEL.out = { blob: r.blob, mime: r.mime, url: URL.createObjectURL(r.blob), name: 'jax-handyman-reel.' + (/mp4/.test(r.mime) ? 'mp4' : 'webm'), own: false };
+    toast('Reel ready');
+  } catch (e) { REEL.err = String(e && e.message || e); }
+  REEL.busy = false; render();
+}
+function reelOwnVideo(files) {
+  const f = files && files[0]; if (!f) return;
+  if (REEL.out && REEL.out.url && !REEL.out.own) { try { URL.revokeObjectURL(REEL.out.url); } catch (e) {} }
+  REEL.out = { blob: f, mime: f.type || 'video/mp4', url: URL.createObjectURL(f), name: f.name || 'my-reel.mp4', own: true };
+  REEL.err = ''; REEL.caption = ''; render();
+}
+async function reelShare() {
+  const o = REEL.out; if (!o) return;
+  const file = new File([o.blob], o.name, { type: o.mime.split(';')[0] });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Jax Best Handyman' }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  reelDownload();
+}
+function reelDownload() {
+  const o = REEL.out; if (!o) return; const a = document.createElement('a');
+  a.href = o.url; a.download = o.name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
+}
+async function reelHooks() {
+  REEL.hooksBusy = true; render(); let list = [];
+  try {
+    const r = await ai('Write 6 scroll-stopping opening lines for a short reel by a ' + C.LOCATION + ' handyman about: ' + REEL.service + '. Max 8 words each. Plain words, no emojis, no hashtags, no dashes. Return ONLY a JSON array of strings.', 'Return only raw JSON. No markdown. No backticks.');
+    list = JSON.parse(String(r).replace(/```json|```/g, '').trim());
+  } catch (e) {}
+  if (!Array.isArray(list) || !list.length) list = ['Before and after: ' + REEL.service, 'Watch this transform in seconds', 'Your handyman just showed up', 'Stop paying twice for this repair', 'Jacksonville, this fix is easy', 'One call and it is done'];
+  REEL.hooks = list.slice(0, 6).map(x => String(x).replace(/[*_]/g, '')); REEL.hooksBusy = false; render();
+}
+async function reelCaption() {
+  REEL.capBusy = true; render(); let t = '';
+  try {
+    t = await ai('Write one short caption for a reel by ' + C.OWNER_NAME + ', a handyman in ' + C.LOCATION + '. Job: ' + REEL.service + '. Friendly neighbor voice, under 60 words. End with: Free estimates, call or text ' + C.PHONE + '. Then a last line of 8 hashtags. Never quote final prices. No dashes, no asterisks.');
+  } catch (e) {}
+  t = String(t || '').replace(/\*+/g, '').trim();
+  if (!t || /^\W*(cannot|could not|error)/i.test(t)) t = REEL.service + ' done right in Jacksonville. Free estimates, call or text ' + C.PHONE + '.\n#Jacksonville #JacksonvilleHandyman #HandymanServices #HomeRepair #BeforeAndAfter #Reels #FloridaHomes #LocalBusiness';
+  REEL.caption = t; REEL.capBusy = false; render();
+}
+function reelCopyCap() { const t = document.getElementById('reel-cap'); const v = t ? t.value : REEL.caption; REEL.caption = v; if (navigator.clipboard) navigator.clipboard.writeText(v).then(() => toast('Caption copied')).catch(() => toast('Press and hold the text to copy')); }
+function rReelMaker() {
+  const n = TRAY.sel.size, secs = REEL.test ? REEL.test.sec : REEL.sec, est = Math.round(n * secs + 3), o = REEL.out;
+  const chip = (on, label, fn) => `<div onclick="${fn}" style="flex:1;text-align:center;padding:10px 6px;border-radius:10px;border:2px solid ${on ? 'var(--ora)' : 'var(--b1)'};background:${on ? 'rgba(247,162,79,.12)' : 'var(--p2)'};font-size:12px;font-weight:700;cursor:pointer;">${label}</div>`;
+  const webm = o && /webm/.test(o.mime) ? '<div style="font-size:11px;color:var(--ora);margin-top:8px;line-height:1.5;">This browser saved a WebM file. Instagram and TikTok may refuse it. Use Safari on iPhone or iPad, or update Chrome.</div>' : '';
+  return `
+  <div class="card" style="border-left:3px solid var(--ora);">
+    <div class="ct">Make a reel in 4 steps</div>
+    <div style="font-size:12px;color:var(--sub);line-height:1.6;">1. Pick photos in order. 2. Choose a style. 3. Add an opening line. 4. Tap Make reel, then share it.</div>
+  </div>
+  <div style="font-size:11px;font-weight:800;color:var(--mu);letter-spacing:.5px;margin:12px 4px 6px;">STEP 1: PICK PHOTOS (TAP IN ORDER)</div>
+  ${rTray()}
+  <div class="card">
+    <div class="ct">Step 2: Style</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">${REEL_TPLS.map(t => `<div onclick="reelPick('tpl','${t.id}')" style="padding:10px 12px;border-radius:10px;border:2px solid ${REEL.tpl === t.id ? 'var(--ora)' : 'var(--b1)'};background:${REEL.tpl === t.id ? 'rgba(247,162,79,.12)' : 'var(--p2)'};cursor:pointer;"><div style="font-size:13px;font-weight:800;">${t.n}</div><div style="font-size:11px;color:var(--sub);">${t.d}</div></div>`).join('')}</div>
+    <div style="font-size:11px;color:var(--mu);margin-bottom:6px;">Seconds per photo</div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;">${[2, 3, 4].map(v => chip(REEL.sec === v, v + 's', `reelPick('sec',${v})`)).join('')}</div>
+    <div style="font-size:11px;color:var(--mu);margin-bottom:6px;">Motion</div><div style="display:flex;gap:8px;margin-bottom:12px;">${chip(REEL.motion === 'zoom', 'Slow zoom', `reelPick('motion','zoom')`)}${chip(REEL.motion === 'still', 'Still', `reelPick('motion','still')`)}</div><div style="font-size:11px;color:var(--mu);margin-bottom:6px;">Video size</div><div style="display:flex;gap:8px;">${chip(!REEL.hd, '720p (fast)', `reelPick('hd',false)`)}${chip(REEL.hd, '1080p (HD)', `reelPick('hd',true)`)}</div>
+  </div>
+  <div class="card">
+    <div class="ct">Step 3: Opening line</div>
+    <div class="fl"><label>Job</label><select onchange="REEL.service=this.value">${REEL_SERVICES.map(x => `<option ${x === REEL.service ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+    <div class="fl"><label>Text shown at the start</label><input type="text" value="${String(REEL.hook).replace(/"/g, '&quot;')}" placeholder="e.g. Before and after: TV mounting" oninput="REEL.hook=this.value"/></div>
+    <button class="btn b-gh" style="width:100%;margin-bottom:8px;" onclick="reelHooks()" ${REEL.hooksBusy ? 'disabled' : ''}>${REEL.hooksBusy ? spin() : 'Suggest opening lines'}</button>
+    ${REEL.hooks.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${REEL.hooks.map((h, k) => `<div onclick="REEL.hook=REEL.hooks[${k}];render()" style="background:var(--p2);border:1px solid var(--b1);border-radius:20px;padding:6px 11px;font-size:12px;cursor:pointer;">${h}</div>`).join('')}</div>` : ''}
+  </div>
+  <div class="card">
+    <div class="ct">Step 4: Make it</div>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:10px;">${n} photo${n === 1 ? '' : 's'} picked${n >= 2 ? ', about ' + est + ' seconds, with a call-to-action end card using your number' : ''}. Keep this screen open while it renders.</div>
+    ${REEL.busy ? `<div style="height:10px;background:var(--p3);border-radius:6px;overflow:hidden;margin-bottom:8px;"><div id="reel-fill" style="height:100%;width:${Math.round(REEL.prog * 100)}%;background:var(--ora);"></div></div><div id="reel-pt" style="font-size:12px;color:var(--sub);">Making your reel... ${Math.round(REEL.prog * 100)}%</div>`
+      : `<button class="btn b-or" style="font-size:15px;padding:14px;width:100%;" onclick="reelMake()" ${n < 2 ? 'disabled' : ''}>Make reel</button>`}
+    ${REEL.err ? `<div style="margin-top:10px;font-size:12px;color:var(--red);line-height:1.5;">${REEL.err}</div>` : ''}
+  </div>
+  ${o ? `<div class="card">
+    <div class="ct">${o.own ? 'Your video' : 'Your reel is ready'}</div>
+    <video src="${o.url}" controls playsinline style="width:100%;max-height:440px;border-radius:12px;background:#000;"></video>
+    <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn b-or" style="flex:2;" onclick="reelShare()">Share or save to phone</button><button class="btn b-gh" style="flex:1;" onclick="reelDownload()">Download</button></div>${webm}
+    <div style="font-size:11px;color:var(--mu);margin-top:8px;line-height:1.5;">Share opens your phone's share menu: Save Video, Instagram, Facebook, TikTok. Add a trending sound inside Instagram or TikTok when you post.</div>
+    <button class="btn b-gh" style="width:100%;margin-top:10px;" onclick="reelCaption()" ${REEL.capBusy ? 'disabled' : ''}>${REEL.capBusy ? spin() : 'Write caption and hashtags'}</button>
+    ${REEL.caption ? `<textarea id="reel-cap" style="width:100%;min-height:130px;margin-top:10px;background:var(--p2);color:var(--tx);border:1px solid var(--b1);border-radius:10px;padding:10px;font-size:13px;line-height:1.5;">${REEL.caption}</textarea><button class="btn b-gh" style="width:100%;margin-top:8px;" onclick="reelCopyCap()">Copy caption</button>` : ''}
+  </div>` : ''}
+  <div class="card">
+    <div class="ct">Already made a video?</div>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:10px;line-height:1.5;">Edited it in CapCut? Pick it here to get a caption and the share button.</div>
+    <label class="btn b-gh" style="width:100%;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;">Choose a video<input type="file" accept="video/*" onchange="reelOwnVideo(this.files);this.value=''" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;"></label>
+  </div>`;
+}
 function rReels() {
-  const tab = S.reelsTab || 'studio';
+  const tab = S.reelsTab || 'make';
   return `<div class="sec">
   <div class="stitle">🎬 Reels Studio</div>
   <div style="font-size:12px;color:var(--mu);margin-top:-4px;">Facebook · TikTok · Instagram — viral formula built in</div>
   <div class="tabs">
-    ${[{id:'studio',l:'🎬 Studio + Guide'},{id:'saved',l:'💾 Saved + Calendar'}].map(t=>`<div class="tab ${tab===t.id?'on':''}" onclick="S.reelsTab='${t.id}';render()">${t.l}</div>`).join('')}
+    ${[{id:'make',l:'Make Reel'},{id:'studio',l:'Script + Guide'},{id:'saved',l:'💾 Saved + Calendar'}].map(t=>`<div class="tab ${tab===t.id?'on':''}" onclick="S.reelsTab='${t.id}';render()">${t.l}</div>`).join('')}
   </div>
-  ${tab==='studio'?rReelStudioAndGuide():rReelSavedAndCalendar()}
+  ${tab==='make'?rReelMaker():tab==='studio'?rReelStudioAndGuide():rReelSavedAndCalendar()}
   </div>`;
 }
 
@@ -2185,14 +2398,13 @@ function rReelGuide() {
 
 // Reel helpers
 function handleReelMedia(event) {
-  const files = Array.from(event.target.files);
-  files.forEach(file => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      S.reelPhotos.push({id:uid(), dataUrl:e.target.result, name:file.name, type:file.type.startsWith('video')?'video':'image'});
+  const files = Array.from(event.target.files); event.target.value = '';
+  files.forEach(async file => {
+    try {
+      if (file.type.startsWith('video')) S.reelPhotos.push({ id: uid(), dataUrl: URL.createObjectURL(file), name: file.name, type: 'video' });
+      else { const p = await trayProcess(file); S.reelPhotos.push({ id: uid(), dataUrl: URL.createObjectURL(p.thumb), name: file.name, type: 'image' }); }
       render();
-    };
-    reader.readAsDataURL(file);
+    } catch (e) { toast('Could not read ' + (file.name || 'that file')); }
   });
 }
 
