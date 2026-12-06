@@ -6,7 +6,7 @@
 // This version pre-caches the app shell on install so the app can genuinely
 // open and be used (existing data, existing UI) with no connection.
 
-const CACHE_NAME = 'pagesecretary-shell-v13-gphotos';
+const CACHE_NAME = 'pagesecretary-shell-v14-netfirst';
 const APP_SHELL = [
   './',
   './index.html',
@@ -29,31 +29,31 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
+     .then(() => self.clients.matchAll({ type: 'window' }))
+     .then((wins) => wins.forEach((w) => { try { w.navigate(w.url); } catch (e) {} }))
   );
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = event.request.url;
+  const req = event.request;
+  const url = req.url;
 
-  // Never cache or intercept AI/email API calls — always go to network.
+  // Never intercept AI, Google, email or other API calls.
   if (url.includes('workers.dev') || url.includes('googleapis.com') || url.includes('googleusercontent.com') || url.includes('accounts.google.com') || url.includes('onrender.com') || url.includes('emailjs') || url.includes('api.anthropic.com') || new URL(url).pathname === '/ai') {
     return;
   }
+  if (req.method !== 'GET' || !url.startsWith(self.location.origin)) return;
 
-  // App shell: cache-first, so the app still opens with no connection.
+  // Network-first: always try the live file, keep a copy, fall back to cache offline.
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request)
-        .then((res) => {
-          // Opportunistically cache same-origin GETs as they're seen.
-          if (event.request.method === 'GET' && res && res.status === 200 && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
-    })
+    fetch(req, { cache: 'no-cache' })
+      .then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(req).then((c) => c || new Response('', { status: 503, statusText: 'Offline' })))
   );
 });
