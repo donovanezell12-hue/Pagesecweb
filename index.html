@@ -365,7 +365,46 @@ textarea { resize: vertical; line-height: 1.6; }
 }
 .sec { animation: fadeIn .2s ease; }
 
-  </style>
+  
+/* ── Action Plan card (2.1.13) ── */
+.pl-hero{background:linear-gradient(135deg,rgba(79,142,247,.16),rgba(61,232,160,.10));border:1px solid rgba(79,142,247,.28);border-radius:13px;padding:14px 15px;font-size:15px;font-weight:800;line-height:1.4;margin-bottom:12px;}
+.pl-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.pl-tile{background:var(--p2);border:1px solid var(--b1);border-radius:11px;padding:10px 6px;text-align:center;}
+.pl-tile b{display:block;font-size:17px;font-weight:900;}
+.pl-tile span{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin-top:3px;}
+.pl-sec{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--sub);margin:16px 0 8px;}
+.pl-post{background:var(--p2);border:1px solid var(--b2);border-left:3px solid var(--blue);border-radius:11px;padding:13px;font-size:13px;line-height:1.65;white-space:pre-wrap;}
+.pl-steps{position:relative;margin-left:4px;}
+.pl-step{display:flex;gap:11px;position:relative;padding-bottom:12px;}
+.pl-step:before{content:"";position:absolute;left:5px;top:16px;bottom:0;width:2px;background:var(--b1);}
+.pl-step:last-child:before{display:none;}
+.pl-dot{width:12px;height:12px;border-radius:50%;background:var(--blue);margin-top:4px;flex:none;box-shadow:0 0 0 3px rgba(79,142,247,.18);}
+.pl-when{font-size:11px;font-weight:800;color:var(--blue);margin-bottom:2px;}
+.pl-do{font-size:13px;line-height:1.55;color:var(--tx);}
+.pl-chips{display:flex;flex-wrap:wrap;gap:7px;}
+.pl-chip{background:rgba(247,162,79,.12);border:1px solid rgba(247,162,79,.3);color:var(--ora);border-radius:20px;padding:6px 11px;font-size:12px;font-weight:700;}
+.pl-now{background:rgba(61,232,160,.09);border:1px solid rgba(61,232,160,.35);border-radius:13px;padding:13px 14px;margin-top:6px;}
+.pl-now b{display:block;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--grn);margin-bottom:5px;}
+.pl-now div{font-size:13.5px;line-height:1.55;font-weight:600;}
+@media(max-width:380px){.pl-tiles{grid-template-columns:repeat(2,1fr);}}
+
+/* ── Post Kit + Reel Shelf (2.1.14) ── */
+.kit-strip{display:flex;gap:7px;overflow-x:auto;padding:2px 0 8px;margin-bottom:6px;-webkit-overflow-scrolling:touch;}
+.kit-th{flex:none;width:64px;height:64px;border-radius:9px;overflow:hidden;border:2px solid transparent;position:relative;}
+.kit-th.on{border-color:var(--ora);}
+.kit-th img{width:100%;height:100%;object-fit:cover;display:block;}
+.kit-prev{display:flex;gap:10px;align-items:center;background:var(--p2);border:1px solid var(--b1);border-radius:11px;padding:8px;margin-bottom:10px;}
+.kit-prev img{width:70px;height:70px;object-fit:cover;border-radius:8px;}
+.kit-sug{background:rgba(176,126,247,.10);border:1px solid rgba(176,126,247,.35);border-radius:13px;padding:12px 13px;margin-bottom:8px;}
+.kit-sug b{color:var(--pur);}
+.sh-grid{display:grid;grid-template-columns:1fr;gap:10px;}
+.sh-card{display:flex;gap:11px;background:var(--p1);border:1px solid var(--b1);border-radius:13px;padding:10px;}
+.sh-th{flex:none;width:84px;height:112px;border-radius:9px;background:var(--p3);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px;position:relative;}
+.sh-th img{width:100%;height:100%;object-fit:cover;}
+.sh-num{position:absolute;left:5px;top:5px;background:rgba(0,0,0,.72);color:#fff;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:900;}
+.sh-tags{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;}
+.sh-tags span{background:var(--p3);color:var(--sub);border-radius:12px;padding:2px 8px;font-size:10px;font-weight:700;}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1200,9 +1239,7 @@ function rTray() {
     return `<div onclick="traySel('${i.id}')" style="position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:2px solid ${on ? 'var(--ora)' : 'transparent'};"><img src="${i.url}" style="width:100%;height:100%;object-fit:cover;display:block;">${on ? '<div style="position:absolute;top:3px;right:3px;background:var(--ora);color:#000;border-radius:50%;width:18px;height:18px;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;">' + (Array.from(TRAY.sel).indexOf(i.id) + 1) + '</div>' : ''}</div>`;
   }).join('');
   const btn = 'flex:1;padding:10px;border-radius:9px;border:1px solid var(--b2);background:var(--p2);color:var(--tx);font-weight:700;font-size:13px;';
-  const gBox = g ? (g.state === 'pick'
-    ? `<div style="background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.3);border-radius:9px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.5;">Tap the button, choose your photos in Google Photos, then come back here.<br><a href="${g.uri}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;background:var(--blue);color:#fff;padding:9px 14px;border-radius:9px;font-weight:800;text-decoration:none;">Open Google Photos</a></div>`
-    : `<div style="font-size:12px;color:var(--sub);margin-bottom:10px;">Bringing your photos in...</div>`) : '';
+  const gBox = trayGBox();
   const help = TRAY.help && IS_OWNER ? `<div style="background:var(--p2);border:1px solid var(--b2);border-radius:9px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.6;color:var(--sub);">
     <b style="color:var(--tx);">One-time Google setup (about 10 minutes)</b><br>
     1. <a href="https://console.cloud.google.com/projectcreate" target="_blank" style="color:var(--blue);">Create a project</a> named PageSecretary.<br>
@@ -1228,6 +1265,211 @@ function rTray() {
 }
 try { trayLoad(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 if (C.GOOGLE_CLIENT_ID) { const gs = document.createElement('script'); gs.src = 'https://accounts.google.com/gsi/client'; gs.async = true; document.head.appendChild(gs); }
+function trayGBox() {
+  const g = TRAY.g;
+  const gBox = g ? (g.state === 'pick'
+    ? `<div style="background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.3);border-radius:9px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.5;">Tap the button, choose your photos in Google Photos, then come back here.<br><a href="${g.uri}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;background:var(--blue);color:#fff;padding:9px 14px;border-radius:9px;font-weight:800;text-decoration:none;">Open Google Photos</a></div>`
+    : `<div style="font-size:12px;color:var(--sub);margin-bottom:10px;">Bringing your photos in...</div>`) : '';
+  return gBox;
+}
+// ═══ POST KIT + REEL SHELF (2.1.14) ═══════════════════════════════
+const KIT = { sel: null, banner: false, file: null, fileUrl: '', plat: 'facebook', err: '' };
+function kitPick(id) { KIT.sel = (KIT.sel === id) ? null : id; KIT.file = null; render(); kitPrep(); }
+function kitBanner() { KIT.banner = !KIT.banner; KIT.file = null; render(); kitPrep(); }
+function kitPlat(p) { KIT.plat = p; render(); }
+async function kitMakeFile(id, banner) {
+  const blob = await trayFull(id); if (!blob) throw new Error('photo not found');
+  if (!banner) return new File([blob], 'jax-handyman-photo.jpg', { type: 'image/jpeg' });
+  const bmp = await createImageBitmap(blob), W = bmp.width, H = bmp.height;
+  const bh = Math.round(Math.max(90, H * 0.12)), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.drawImage(bmp, 0, 0);
+  x.fillStyle = 'rgba(9,12,18,0.90)'; x.fillRect(0, H - bh, W, bh);
+  x.fillStyle = '#4f8ef7'; x.fillRect(0, H - bh, W, Math.max(4, Math.round(bh * 0.07)));
+  const pad = Math.round(W * 0.04);
+  const fit = (txt, wt, size, color, y) => { let sz = size; x.font = wt + ' ' + sz + 'px -apple-system,Helvetica,Arial,sans-serif'; while (x.measureText(txt).width > W - pad * 2 && sz > 12) { sz -= 2; x.font = wt + ' ' + sz + 'px -apple-system,Helvetica,Arial,sans-serif'; } x.fillStyle = color; x.textBaseline = 'middle'; x.fillText(txt, pad, y); };
+  fit(C.BUSINESS_NAME, '800', Math.round(bh * 0.36), '#ffffff', H - bh * 0.62);
+  fit(C.PHONE + '   ' + C.LOCATION, '700', Math.round(bh * 0.25), '#3de8a0', H - bh * 0.27);
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(new File([b], 'jax-handyman-photo.jpg', { type: 'image/jpeg' })) : rej(new Error('banner failed')), 'image/jpeg', 0.9));
+}
+async function kitPrep() {
+  if (!KIT.sel) { KIT.file = null; return; }
+  const id = KIT.sel, bn = KIT.banner; KIT.err = '';
+  try {
+    const f = await kitMakeFile(id, bn);
+    if (KIT.sel === id && KIT.banner === bn) { if (KIT.fileUrl) { try { URL.revokeObjectURL(KIT.fileUrl); } catch (e) {} } KIT.file = f; KIT.fileUrl = URL.createObjectURL(f); render(); }
+  } catch (e) { KIT.err = String(e && e.message || e); render(); }
+}
+function autoLog(kind) { try { APP_DATA.postLog = (APP_DATA.postLog || []).concat([{ k: kind, t: Date.now() }]).slice(-30); saveData(); } catch (e) {} }
+async function kitShare(get) {
+  const text = String((get && get()) || '').trim();
+  if (text) { try { navigator.clipboard.writeText(text).catch(() => {}); } catch (e) {} }
+  if (!KIT.file) { toast('Pick a photo first, or wait a second for it to load.'); return; }
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [KIT.file] })) {
+      await navigator.share({ files: [KIT.file], text });
+      autoLog('photo'); toast('Shared. Caption is copied: paste it if Facebook leaves it out.', 's'); render(); return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  kitDownload(); toast('Photo saved. Caption copied.');
+}
+function kitDownload() {
+  if (!KIT.file || !KIT.fileUrl) return; const a = document.createElement('a');
+  a.href = KIT.fileUrl; a.download = KIT.file.name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
+}
+function kitCopy(get) { const t = String((get && get()) || '').trim(); if (!t) { toast('No caption yet'); return; } cp(t); }
+// expr = JS expression string that returns the caption; platChips = show platform chooser (Blast)
+function rKit(expr, platChips) {
+  const th = TRAY.items.slice(0, 14).map(i => `<div class="kit-th ${KIT.sel === i.id ? 'on' : ''}" onclick="kitPick('${i.id}')"><img src="${i.url}"></div>`).join('');
+  const g = (IS_OWNER || C.GOOGLE_CLIENT_ID) ? `<button class="btn b-gh bsm" onclick="trayGoogle()">Google Photos</button>` : '';
+  const chips = platChips ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${PLATS.map(p => `<span onclick="kitPlat('${p.id}')" style="padding:5px 11px;border-radius:18px;font-size:11px;font-weight:800;border:1px solid ${KIT.plat === p.id ? p.color : 'var(--b2)'};color:${KIT.plat === p.id ? p.color : 'var(--sub)'};background:${KIT.plat === p.id ? p.color + '18' : 'var(--p2)'};">${p.icon} ${p.name}</span>`).join('')}</div>` : '';
+  return `<div class="card">
+    <div class="ct">📸 Photo for this post</div>
+    ${chips}
+    ${TRAY.items.length ? `<div class="kit-strip">${th}</div>` : `<div style="font-size:12px;color:var(--sub);margin-bottom:10px;line-height:1.5;">No photos yet. Add a few once and they stay on this phone for every post.</div>`}
+    <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+      <label class="btn b-gh bsm" style="position:relative;cursor:pointer;">Add photos<input type="file" accept="image/*" multiple onchange="trayAddFiles(this.files);this.value=''" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;"></label>${g}
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-left:auto;"><input type="checkbox" ${KIT.banner ? 'checked' : ''} onchange="kitBanner()" style="width:auto;"> Brand banner</label>
+    </div>
+    ${trayGBox()}
+    ${KIT.sel && KIT.fileUrl ? `<div class="kit-prev"><img src="${KIT.fileUrl}"><div style="font-size:12px;color:var(--sub);line-height:1.5;">Ready to share${KIT.banner ? ' with your banner' : ''}. Facebook often drops the caption, so it is copied for you. Paste it.</div></div>` : (KIT.sel ? `<div style="font-size:12px;color:var(--mu);margin-bottom:10px;">Getting photo ready...</div>` : '')}
+    ${KIT.err ? `<div style="font-size:12px;color:var(--red);margin-bottom:8px;">${xe(KIT.err)}</div>` : ''}
+    <div class="brow" style="margin-top:0;">
+      <button class="btn b-gh" style="flex:1;" onclick="kitCopy(()=>${expr})">📋 Copy caption</button>
+      <button class="btn b-or" style="flex:2;" onclick="kitShare(()=>${expr})" ${KIT.file ? '' : 'disabled'}>📤 Share with photo</button>
+    </div>
+  </div>`;
+}
+
+// ---- Reel Shelf: numbered reels saved on this phone; newest SHELF_KEEP keep their video, older keep caption + tags ----
+const SHELF_KEEP = 12;
+const SHELF = { items: [], db: null, cache: {}, thumbs: {} };
+function shelfDB() {
+  return new Promise((res, rej) => {
+    if (SHELF.db) return res(SHELF.db);
+    if (!window.indexedDB) return rej(new Error('storage not available'));
+    const rq = indexedDB.open('ps_reels', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('reels', { keyPath: 'id' });
+    rq.onsuccess = () => { SHELF.db = rq.result; res(SHELF.db); };
+    rq.onerror = () => rej(rq.error);
+  });
+}
+function shelfTx(mode, fn) {
+  return shelfDB().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('reels', mode); const out = fn(tx.objectStore('reels'));
+    tx.oncomplete = () => res(out && out.result !== undefined ? out.result : undefined);
+    tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+  }));
+}
+async function shelfLoad() {
+  try {
+    const all = (await shelfTx('readonly', st => st.getAll())) || [];
+    all.sort((a, b) => b.created - a.created);
+    Object.values(SHELF.thumbs).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); SHELF.thumbs = {};
+    all.forEach(r => { if (r.thumb) SHELF.thumbs[r.id] = URL.createObjectURL(r.thumb); });
+    SHELF.items = all.map(r => ({ id: r.id, num: r.num, created: r.created, service: r.service, caption: r.caption || '', tags: r.tags || [], summary: r.summary || '', hasVideo: !!r.blob, name: r.name, mime: r.mime }));
+    render();
+  } catch (e) {}
+}
+function shelfNextNum() { let n = 0; try { n = parseInt(localStorage.getItem('ps_reel_num') || '0', 10) || 0; } catch (e) {} n += 1; try { localStorage.setItem('ps_reel_num', String(n)); } catch (e) {} return n; }
+function shelfFallbackTags(service) {
+  const base = String(service || '').toLowerCase().split(/\s+/).filter(w => w.length > 1 && w !== 'and');
+  const extra = { 'tv': ['tv', 'mounting', 'wall'], 'furniture': ['furniture', 'assembly'], 'drywall': ['drywall', 'patch', 'repair'], 'power': ['pressure', 'washing', 'cleaning'], 'gutter': ['gutter', 'cleaning'], 'door': ['door', 'lock'], 'shelf': ['shelf', 'shelves', 'install'] };
+  let t = base.slice(); Object.keys(extra).forEach(k => { if (base.includes(k)) t = t.concat(extra[k]); });
+  return Array.from(new Set(t)).slice(0, 6);
+}
+async function shelfSave() {
+  const o = REEL.out; if (!o || o.savedId) return;
+  try {
+    let thumb = null;
+    const first = TRAY.items.find(i => TRAY.sel.has(i.id));
+    if (first && !o.own) { try { thumb = await (await fetch(first.url)).blob(); } catch (e) {} }
+    const rec = { id: uid(), num: shelfNextNum(), created: Date.now(), service: REEL.service, caption: REEL.caption || '', tags: shelfFallbackTags(REEL.service), summary: '', blob: o.blob, mime: o.mime, name: o.name, thumb, own: !!o.own };
+    await shelfTx('readwrite', st => st.put(rec));
+    o.savedId = rec.id; o.savedNum = rec.num;
+    await shelfPrune(); await shelfLoad(); toast('Saved as Reel ' + rec.num, 's');
+    shelfAiTags(rec.id);
+  } catch (e) { toast('Could not save the reel: ' + String(e && e.message || e)); }
+}
+async function shelfPrune() {
+  const all = ((await shelfTx('readonly', st => st.getAll())) || []).sort((a, b) => b.created - a.created);
+  const old = all.slice(SHELF_KEEP).filter(r => r.blob);
+  for (const r of old) { r.blob = null; await shelfTx('readwrite', st => st.put(r)); delete SHELF.cache[r.id]; }
+}
+async function shelfAiTags(id) {
+  try {
+    const r = (await shelfTx('readonly', st => st.get(id))); if (!r) return;
+    const out = await ai('A handyman reel about: ' + r.service + '. Caption: ' + (r.caption || 'none') + '. Return ONLY JSON: {"tags":["5 to 7 lowercase single words a post about the same subject would use"],"summary":"under 12 words, plain"}', 'You label short videos. Output valid JSON only.', { maxTokens: 220 });
+    const m = String(out).match(/\{[\s\S]*\}/); if (!m) return; const j = JSON.parse(m[0]);
+    if (Array.isArray(j.tags) && j.tags.length) r.tags = Array.from(new Set(r.tags.concat(j.tags.map(x => String(x).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim()).filter(Boolean)))).slice(0, 10);
+    const fresh = await shelfTx('readonly', st => st.get(id)); if (!fresh) return;
+    fresh.tags = r.tags; if (j.summary) fresh.summary = String(j.summary).slice(0, 90);
+    await shelfTx('readwrite', st => st.put(fresh)); shelfLoad();
+  } catch (e) {}
+}
+async function shelfFile(id) {
+  if (SHELF.cache[id]) return SHELF.cache[id];
+  const r = await shelfTx('readonly', st => st.get(id)); if (!r || !r.blob) return null;
+  const f = new File([r.blob], 'reel-' + r.num + '.' + (/mp4/.test(r.mime) ? 'mp4' : 'webm'), { type: String(r.mime).split(';')[0] });
+  SHELF.cache[id] = f; return f;
+}
+async function shelfShare(id, caption) {
+  if (caption) { try { navigator.clipboard.writeText(caption).catch(() => {}); } catch (e) {} }
+  const f = await shelfFile(id); if (!f) { toast('That reel video was removed to save space.'); return; }
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); autoLog('photo'); render(); return; } }
+  catch (e) { if (e && e.name === 'AbortError') return; if (e && e.name === 'NotAllowedError') { toast('Reel is ready. Tap Share once more.'); return; } }
+  shelfDownload(id);
+}
+async function shelfDownload(id) {
+  const f = await shelfFile(id); if (!f) return; const u = URL.createObjectURL(f); const a = document.createElement('a');
+  a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 1500);
+}
+async function shelfDelete(id) { if (!confirm('Delete this reel from the shelf?')) return; await shelfTx('readwrite', st => st.delete(id)); delete SHELF.cache[id]; shelfLoad(); }
+function shelfCopyCap(id) { const r = SHELF.items.find(x => x.id === id); if (r && r.caption) cp(r.caption); else toast('No caption saved for this reel'); }
+function rShelf() {
+  const n = SHELF.items.length;
+  const cards = SHELF.items.map(r => `<div class="sh-card">
+    <div class="sh-th">${SHELF.thumbs[r.id] ? `<img src="${SHELF.thumbs[r.id]}">` : '🎬'}<div class="sh-num">Reel ${r.num}</div></div>
+    <div style="flex:1;min-width:0;">
+      <div style="font-weight:800;font-size:14px;">${xe(r.service)}</div>
+      <div style="font-size:11px;color:var(--mu);">${new Date(r.created).toLocaleDateString()}${r.hasVideo ? '' : ' · video removed to save space'}</div>
+      ${r.summary ? `<div style="font-size:12px;color:var(--sub);margin-top:4px;line-height:1.4;">${xe(r.summary)}</div>` : ''}
+      <div class="sh-tags">${r.tags.slice(0, 6).map(t => `<span>${xe(t)}</span>`).join('')}</div>
+      <div class="brow" style="margin-top:4px;">
+        ${r.hasVideo ? `<button class="btn b-or bsm" onclick="shelfShare('${r.id}', (SHELF.items.find(x=>x.id==='${r.id}')||{}).caption)">📤 Share</button><button class="btn b-gh bsm" onclick="shelfDownload('${r.id}')">⬇️</button>` : ''}
+        ${r.caption ? `<button class="btn b-gh bsm" onclick="shelfCopyCap('${r.id}')">📋</button>` : ''}
+        <button class="btn b-dn bsm" onclick="shelfDelete('${r.id}')">🗑</button>
+      </div>
+    </div></div>`).join('');
+  return `<div class="stitle" style="margin-bottom:6px;">🎞️ Reel Shelf <span class="bdg bb">${n}</span></div>
+  <div style="font-size:11px;color:var(--mu);line-height:1.5;margin-bottom:10px;">Finished reels are numbered and kept on this phone. The newest ${SHELF_KEEP} keep their video. Older ones keep the caption and tags so the app can still suggest them.</div>
+  ${n ? `<div class="sh-grid">${cards}</div>` : `<div class="card" style="text-align:center;padding:22px;"><div style="font-size:34px;margin-bottom:6px;">🎞️</div><div style="font-weight:700;margin-bottom:4px;">No reels on the shelf yet</div><div style="font-size:12px;color:var(--mu);">Make a reel, then tap Save to shelf.</div></div>`}
+  <div style="height:14px;"></div>`;
+}
+// Suggest the best shelf reel for a post text (free, runs on this phone, no AI call)
+function shelfMatch(text) {
+  const words = new Set(String(text || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 1));
+  if (!words.size) return null; let best = null, bs = 0;
+  SHELF.items.filter(r => r.hasVideo).forEach(r => {
+    let sc = 0; r.tags.forEach(t => { if (words.has(t)) sc += 2; });
+    String(r.service).toLowerCase().split(/\s+/).forEach(w => { if (w.length > 1 && words.has(w)) sc += 1; });
+    if (sc > bs) { bs = sc; best = r; }
+  });
+  return bs >= 3 ? best : null;
+}
+function rReelSuggest(text, expr) {
+  const m = shelfMatch(text); if (!m) return '';
+  return `<div class="kit-sug">
+    <div style="font-size:13px;line-height:1.5;"><b>Reel ${m.num}</b> fits this post (${xe(m.service)}). Share it with this caption instead of a photo.</div>
+    <div class="brow" style="margin-top:8px;"><button class="btn b-bl bsm" onclick="shelfShare('${m.id}', ${expr})">📤 Share Reel ${m.num} + copy caption</button><button class="btn b-gh bsm" onclick="shelfDownload('${m.id}')">⬇️ Download</button></div>
+  </div>`;
+}
+function reelStudioFromTray() {
+  const ids = Array.from(TRAY.sel).filter(id => TRAY.items.some(i => i.id === id));
+  if (!ids.length) { toast('Select photos in the tray first'); return; }
+  ids.forEach(id => { const it = TRAY.items.find(i => i.id === id); if (it && !S.reelPhotos.some(p => p.srcId === id)) S.reelPhotos.push({ id: uid(), srcId: id, dataUrl: it.url, name: it.name, type: 'image' }); });
+  toast(ids.length + ' photo' + (ids.length === 1 ? '' : 's') + ' added'); render();
+}
+try { shelfLoad(); } catch (e) {}
 function rHome() {
   if (S.activePricing) {
     const p = PRICING.find(x => x.id === S.activePricing);
@@ -1638,6 +1880,9 @@ function rWrite() {
     </div>` : ''}
   </div>
 
+  ${rKit('S.draft')}
+  ${rReelSuggest(S.draft||S.draftBrief,'S.draft')}
+
   <div class="card">
     <div class="ct">💡 Post Ideas</div>
     <div class="fl"><label>Focus</label><input type="text" value="${xe(S.ideaFocus)}" oninput="S.ideaFocus=this.value" placeholder="e.g. availability, before & after, tip…"/></div>
@@ -1712,7 +1957,9 @@ function rPlatPage(p) {
     ${S[ak] ? `<textarea rows="8" style="margin-top:11px;width:100%;background:var(--p2);border:1px solid var(--b1);border-radius:9px;color:var(--tx);font-family:inherit;font-size:13px;padding:12px;outline:none;resize:vertical;line-height:1.6;" oninput="S['${ak}']=this.value">${xe(S[ak])}</textarea>
     <div class="pnote">✅ Uses "starting at" pricing — no final prices</div>
     <div class="brow"><button class="btn b-or bsm" onclick="cp(S['${ak}'])">📋 Copy</button><button class="btn b-gh bsm" onclick="savePost('${p.id}',S['${ak}'])">⭐ Save</button><a href="${p.post}" target="_blank" class="olink bsm" style="color:${p.color};border-color:${p.color}44;background:${p.color}11;">🔗 Post →</a><button class="btn b-gh bsm" onclick="genPlatPost('${p.id}')">🔄 Redo</button></div>` : ''}
-  </div>`;
+  </div>
+  ${S[ak]?rKit("S['"+ak+"']"):''}
+  ${S[ak]?rReelSuggest(S[ak],"S['"+ak+"']"):''}`;
 }
 
 async function genPlatPost(id) {
@@ -1785,7 +2032,9 @@ function rBlast() {
         <button class="btn b-gh bsm" onclick="savePost('${p.id}',S.blastRes['${p.id}'])">⭐ Save</button>
       </div>`}
     </div>`;
-  }).join('')}` : ''}`;
+  }).join('')}
+  ${rKit("S.blastRes[KIT.plat]",true)}
+  ${rReelSuggest(S.blastRes.facebook||S.blastTopic,"S.blastRes[KIT.plat]")}` : ''}`;
 }
 
 function openPlatform(platId) {
@@ -2112,7 +2361,7 @@ async function reelShare() {
   const o = REEL.out; if (!o) return;
   const file = new File([o.blob], o.name, { type: o.mime.split(';')[0] });
   try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Jax Best Handyman' }); return; }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Jax Best Handyman' }); autoLog('photo'); render(); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
   reelDownload();
 }
@@ -2175,6 +2424,7 @@ function rReelMaker() {
     <div class="ct">${o.own ? 'Your video' : 'Your reel is ready'}</div>
     <video src="${o.url}" controls playsinline style="width:100%;max-height:440px;border-radius:12px;background:#000;"></video>
     <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn b-or" style="flex:2;" onclick="reelShare()">Share or save to phone</button><button class="btn b-gh" style="flex:1;" onclick="reelDownload()">Download</button></div>${webm}
+    ${o.savedId ? `<div style="margin-top:10px;font-size:12px;color:var(--grn);font-weight:700;">Saved as Reel ${o.savedNum}. Find it under Saved + Calendar.</div>` : `<button class="btn b-bl" style="width:100%;margin-top:10px;" onclick="shelfSave()">💾 Save to shelf</button>`}
     <div style="font-size:11px;color:var(--mu);margin-top:8px;line-height:1.5;">Share opens your phone's share menu: Save Video, Instagram, Facebook, TikTok. Add a trending sound inside Instagram or TikTok when you post.</div>
     <button class="btn b-gh" style="width:100%;margin-top:10px;" onclick="reelCaption()" ${REEL.capBusy ? 'disabled' : ''}>${REEL.capBusy ? spin() : 'Write caption and hashtags'}</button>
     ${REEL.caption ? `<textarea id="reel-cap" style="width:100%;min-height:130px;margin-top:10px;background:var(--p2);color:var(--tx);border:1px solid var(--b1);border-radius:10px;padding:10px;font-size:13px;line-height:1.5;">${REEL.caption}</textarea><button class="btn b-gh" style="width:100%;margin-top:8px;" onclick="reelCopyCap()">Copy caption</button>` : ''}
@@ -2202,7 +2452,7 @@ function rReelStudioAndGuide() {
 }
 
 function rReelSavedAndCalendar() {
-  return rReelSaved() + '<div style="margin-top:8px;">' + rReelCalendar() + '</div>';
+  return rShelf() + rReelSaved() + '<div style="margin-top:8px;">' + rReelCalendar() + '</div>';
 }
 
 function rReelStudio() {
@@ -2238,6 +2488,7 @@ function rReelStudio() {
         <div style="font-size:11px;color:var(--mu);margin-top:3px;">Before/after, in progress, finished — mix them up</div>
       </div>
     </label>
+    <div style="margin-bottom:12px;">${rTray()}<button class="btn b-gh" style="width:100%;margin-top:8px;" onclick="reelStudioFromTray()">Use selected tray photos here</button></div>
     ${S.reelPhotos.length ? `
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
       ${S.reelPhotos.map((m,i)=>`
@@ -3575,19 +3826,18 @@ function rAdvisor() {
   <!-- AI ADVICE -->
   <div class="card">
     <div class="ct">🤖 Personal Action Plan <span class="bdg bg">AI</span></div>
-    ${S.advisorLoading ? `${spin()}<div style="font-size:12px;color:var(--mu);margin-top:4px;">Waking up AI proxy — first request may take 30–60 seconds…</div>` : ''}
+    ${S.advisorLoading ? `${spin()}<div style="font-size:12px;color:var(--mu);margin-top:4px;">Building your plan from your real numbers…</div>` : ''}
     ${S.advisorPlan ? `
     ${S.advisorPlan.startsWith('⚠️') ? `
     <div style="background:rgba(247,90,90,.1);border:1px solid rgba(247,90,90,.3);border-radius:10px;padding:13px;margin-bottom:12px;">
-      <div style="font-size:12px;font-weight:700;color:var(--red);margin-bottom:8px;">AI error — proxy may be waking up</div>
+      <div style="font-size:12px;font-weight:700;color:var(--red);margin-bottom:8px;">AI error</div>
       <div style="font-size:12px;color:var(--sub);margin-bottom:10px;">${xe(S.advisorPlan)}</div>
-      <div style="font-size:12px;color:var(--sub);margin-bottom:10px;">The free Render proxy sleeps when idle. First request takes 30–60 seconds to wake up.</div>
+      <div style="font-size:12px;color:var(--sub);margin-bottom:10px;">Tap retry. If it keeps failing, check the AI health link in Settings.</div>
     </div>
     <div class="brow" style="margin-top:0;">
-      <button class="btn b-bl" onclick="wakeAndGenPlan()">🔄 Wake Proxy + Retry</button>
+      <button class="btn b-bl" onclick="wakeAndGenPlan()">🔄 Retry</button>
     </div>` : `
-    <div style="background:var(--p2);border:1px solid rgba(61,232,160,.2);border-radius:10px;padding:14px;font-size:13px;line-height:1.8;white-space:pre-wrap;margin-bottom:12px;">${xe(S.advisorPlan)}</div>
-    <div class="brow"><button class="btn b-gh bsm" onclick="cp(S.advisorPlan)">📋 Copy Plan</button><button class="btn b-gh bsm" onclick="genAdvisorPlan()">🔄 Refresh</button></div>`}` : `
+    ${planHTML(S.advisorPlan)}`}` : `
     <div style="font-size:13px;color:var(--mu);margin-bottom:12px;">Get a personalized plan based on your real job data, goal, and timeline.</div>
     <button class="btn b-bl" onclick="wakeAndGenPlan()" ${S.advisorLoading?'disabled':''}>✨ Generate My Action Plan</button>`}
   </div>
@@ -3613,6 +3863,57 @@ function rAdvisor() {
   </div>`;
 }
 
+function planParse(raw){
+  try{
+    let t=String(raw||'').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+    const i=t.indexOf('{'), j=t.lastIndexOf('}');
+    if(i<0||j<=i) return null;
+    const o=JSON.parse(t.slice(i,j+1));
+    return (o&&typeof o==='object'&&Array.isArray(o.steps))?o:null;
+  }catch(e){return null;}
+}
+function planText(raw){
+  const p=planParse(raw);
+  if(!p) return fixPhones(cleanAI(raw));
+  const L=[];
+  if(p.headline) L.push(p.headline,'');
+  if(p.today_post) L.push('POST TODAY',p.today_post,'');
+  L.push('STEPS');
+  (p.steps||[]).forEach(x=>L.push((x.when||'')+': '+(x.do||'')));
+  if((p.push||[]).length) L.push('','PUSH THESE',(p.push||[]).join(', '));
+  if(p.thirty) L.push('','DO THIS NOW',p.thirty);
+  return fixPhones(cleanAI(L.join('\n')));
+}
+function copyAdvisorPlan(){ cp(planText(S.advisorPlan)); }
+function copyAdvisorPost(){ const p=planParse(S.advisorPlan); if(p&&p.today_post) cp(fixPhones(cleanAI(p.today_post))); }
+function planHTML(raw){
+  const p=planParse(raw);
+  if(!p){
+    return `<div class="pl-post" style="border-left-color:var(--grn);">${xe(fixPhones(cleanAI(raw)))}</div>
+    <div class="brow" style="margin-top:12px;"><button class="btn b-gh bsm" onclick="copyAdvisorPlan()">📋 Copy Plan</button><button class="btn b-gh bsm" onclick="genAdvisorPlan()">🔄 Refresh</button></div>`;
+  }
+  const c=x=>xe(fixPhones(cleanAI(x)));
+  const st=getBusinessStats();
+  const gap=Math.max(0,(S.advisorGoal||0)-st.monthEarned);
+  const need=st.avgValue>0?Math.ceil(gap/st.avgValue):'-';
+  return `
+  ${p.headline?`<div class="pl-hero">${c(p.headline)}</div>`:''}
+  <div class="pl-tiles">
+    <div class="pl-tile"><b style="color:var(--grn);">$${st.monthEarned}</b><span>Earned</span></div>
+    <div class="pl-tile"><b>$${gap}</b><span>To go</span></div>
+    <div class="pl-tile"><b style="color:var(--blue);">${need}</b><span>Jobs needed</span></div>
+    <div class="pl-tile"><b style="color:var(--ora);">$${st.pipeline}</b><span>Pipeline</span></div>
+  </div>
+  ${p.today_post?`<div class="pl-sec">Post today</div>
+  <div class="pl-post">${c(p.today_post)}</div>
+  <div class="brow" style="margin-top:8px;"><button class="btn b-bl bsm" onclick="copyAdvisorPost()">📋 Copy post</button></div>`:''}
+  <div class="pl-sec">Your next steps</div>
+  <div class="pl-steps">${(p.steps||[]).map(x=>`<div class="pl-step"><div class="pl-dot"></div><div><div class="pl-when">${c(x.when||'')}</div><div class="pl-do">${c(x.do||'')}</div></div></div>`).join('')}</div>
+  ${(p.push&&p.push.length)?`<div class="pl-sec">Push these services</div><div class="pl-chips">${p.push.map(x=>`<span class="pl-chip">${c(x)}</span>`).join('')}</div>`:''}
+  ${p.thirty?`<div class="pl-now"><b>Do this in 30 minutes</b><div>${c(p.thirty)}</div></div>`:''}
+  <div class="brow" style="margin-top:14px;"><button class="btn b-gh bsm" onclick="copyAdvisorPlan()">📋 Copy Plan</button><button class="btn b-gh bsm" onclick="genAdvisorPlan()">🔄 Refresh</button></div>`;
+}
+
 async function genAdvisorPlan() {
   S.advisorLoading = true; render();
   const stats = getBusinessStats();
@@ -3620,12 +3921,15 @@ async function genAdvisorPlan() {
   const now = new Date();
   const dn = now.toLocaleString('default',{weekday:'long'});
 
-  S.advisorPlan = await ai(
-    `You are a business advisor for ${C.OWNER_NAME}, a Jacksonville FL handyman who makes about $3,000/month but business is slowing down.
+  const out = await ai(
+    `Business: ${C.BUSINESS_NAME} (${C.LOCATION}). Owner: ${C.OWNER_NAME}.
+Phone to use in any post: ${C.PHONE}
+Trust claim to use if needed: ${C.CLAIM}
+Payment methods accepted: ${C.PAYMENT_METHODS}
 
-REAL DATA from his app:
+REAL DATA from the app:
 - Goal: $${S.advisorGoal} in ${S.advisorDays} days
-- Already earned this month: $${stats.monthEarned}
+- Earned this month: $${stats.monthEarned}
 - Still needs: $${gap}
 - Completed jobs: ${stats.completed.length}
 - Average job value: $${stats.avgValue}
@@ -3635,12 +3939,17 @@ REAL DATA from his app:
 - Days since last completed job: ${stats.daysSinceLast ?? 'unknown'}
 - Today: ${dn}
 
-Give him a SPECIFIC action plan for the next ${S.advisorDays} days to hit $${S.advisorGoal}.
-Be direct, motivating, and real. Reference his actual numbers.
-Include: what to post today, which services to push, how many jobs he needs, and one thing he can do in the next 30 minutes.
-No fluff. Under 200 words.`,
-    'You are a straight-talking business advisor. Be specific, direct, and motivating. Reference real numbers.'
+Return ONLY valid JSON, no markdown, with exactly these keys:
+{"headline":"one direct sentence about where he stands and the main move",
+"today_post":"a ready to publish Facebook or Nextdoor post, under 60 words, ending with the phone number given above",
+"steps":[{"when":"Today","do":"..."},{"when":"Mon-Tue","do":"..."}, 4 to 6 steps covering ${S.advisorDays} days],
+"push":["service and price","service and price"],
+"thirty":"one action he can finish in 30 minutes"}
+Rules: use the phone number above exactly, never invent another number, name, or payment method. Use only the real numbers above. Do not use asterisks, double dashes or em dashes anywhere. Plain words.`,
+    'You are a straight-talking business advisor for a solo handyman. Output valid JSON only.',
+    { maxTokens: 900 }
   );
+  S.advisorPlan = out;
   S.advisorLoading = false; render();
 }
 
