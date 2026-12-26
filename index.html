@@ -3452,10 +3452,10 @@ function rJobForm() {
   </div>
   ${S.jobVoiceLoading ? `<div style="font-size:12px;color:var(--pur);margin-bottom:8px;">🎤 Processing your voice…</div>${spin()}` : ''}
   <div class="fl2">
-    <div class="fl"><label>Customer Name</label><input type="text" id="jf-name" value="${xe(f.customerName)}" oninput="S.jobForm.customerName=this.value" placeholder="e.g. Destiny"/></div>
+    <div class="fl"><label>Customer Name</label><input type="text" id="jf-name" value="${xe(f.customerName)}" oninput="S.jobForm.customerName=this.value" placeholder="First name"/></div>
     <div class="fl"><label>Phone</label><input type="tel" id="jf-phone" value="${xe(f.phone||'')}" oninput="S.jobForm.phone=this.value" placeholder="(904) 555-1234"/></div>
   </div>
-  <div class="fl"><label>Address</label><input type="text" id="jf-addr" value="${xe(f.address)}" oninput="S.jobForm.address=this.value" placeholder="e.g. Collins Rd, Jacksonville"/></div>
+  <div class="fl"><label>Address</label><input type="text" id="jf-addr" value="${xe(f.address)}" oninput="S.jobForm.address=this.value" placeholder="Street or area"/></div>
   <div class="fl"><label>Date & Time</label><input type="text" id="jf-date" value="${xe(f.date||'')}" oninput="S.jobForm.date=this.value" placeholder="e.g. April 13 · 10:00 AM"/></div>
   <div class="fl2">
     <div class="fl"><label>Service</label><select id="jf-svc" onchange="S.jobForm.service=this.value">${svcOpts(f.service).map(o=>`<option ${f.service===o?'selected':''}>${o}</option>`).join('')}</select></div>
@@ -4439,57 +4439,8 @@ setInterval(() => {
 // ══════════════════════════════════════════════════════
 function pingProxy() {}
 // (keep-alive removed: Netlify Functions don't sleep)
-(function seedJobs() {
-  APP_DATA.jobs     = APP_DATA.jobs     || [];
-  APP_DATA.customers = APP_DATA.customers || [];
-
-  // Destiny — Bed frame + dresser — April 13 @ 10am — Collins Rd
-  if (!APP_DATA.jobs.find(j => j.id === 'destiny-apr13-bed')) {
-    APP_DATA.jobs.unshift({
-      id:           'destiny-apr13-bed',
-      customerName: 'Destiny',
-      phone:        '',
-      address:      'Collins Rd, Jacksonville FL',
-      service:      'Furniture Assembly',
-      notes:        'Build bed frame + dresser. 10:00 AM sharp. Confirm address on Collins Rd.',
-      price:        '$180 flat',
-      status:       'not_started',
-      date:         'April 13, 2026 · 10:00 AM',
-      createdAt:    new Date().toISOString(),
-    });
-  }
-
-  // Destiny — Couch/sofa — April 13 or later — Collins Rd
-  if (!APP_DATA.jobs.find(j => j.id === 'destiny-apr13-sofa')) {
-    APP_DATA.jobs.push({
-      id:           'destiny-apr13-sofa',
-      customerName: 'Destiny',
-      phone:        '',
-      address:      'Collins Rd, Jacksonville FL',
-      service:      'Furniture Assembly',
-      notes:        'Build couch/sofa — may be same day or different day. Confirm with Destiny.',
-      price:        '$275 flat',
-      status:       'lead',
-      date:         'April 13, 2026 (TBD)',
-      createdAt:    new Date().toISOString(),
-    });
-  }
-
-  // Add Destiny to customers
-  if (!APP_DATA.customers.find(c => c.id === 'destiny-customer')) {
-    APP_DATA.customers.push({
-      id:          'destiny-customer',
-      name:        'Destiny',
-      phone:       '',
-      address:     'Collins Rd, Jacksonville FL',
-      lastService: 'Furniture Assembly',
-      lastJobDate: new Date().toISOString(),
-      createdAt:   new Date().toISOString(),
-    });
-  }
-
-  saveData();
-})();
+APP_DATA.jobs = APP_DATA.jobs || [];
+APP_DATA.customers = APP_DATA.customers || [];
 
 applySavedPrices(); // apply any custom prices from localStorage
 render();
