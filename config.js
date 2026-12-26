@@ -20,7 +20,8 @@ window.PS_CONFIG = {
   TEXT_RAW:      '9045266880',
   WEBSITE:       'https://jaxhandymanfl.com/',
   LOCATION:      'Jacksonville, FL',
-  MY_EMAIL:      'hdaiofficial@gmail.com',
+  MY_EMAIL:      'donovanezell12@gmail.com',   // main: job emails go here
+  MY_EMAIL_2:    'hdaiofficial@gmail.com',     // secondary, on hold: shown on My Info only
 
   // ── AI Config ─────────────────────────────────────────────────
   CLAIM: 'Verified on TaskRabbit. Previously 5-star rated on Angi and Wayfair.',  // change here once, used in every post prompt
@@ -39,7 +40,7 @@ window.PS_CONFIG = {
   EMAILJS_PUBLIC_KEY:  'KshW4oBc-AOIE5E47',
 
   // ── App settings ──────────────────────────────────────────────
-  APP_VERSION:   '2.1.14-kit',
+  APP_VERSION:   '2.1.16-services',
   STORAGE_KEY:   'ps_v2_data',
 
   // ── Payment methods ───────────────────────────────────────────

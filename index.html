@@ -487,12 +487,17 @@ ${C.CLAIM}
 Services (starting prices — NEVER quote final prices):
 TV Mounting from $50, Furniture Assembly from $40, Drywall Patching from $50,
 Power Washing from $100, Gutter Cleaning from $80, Door Locks from $40,
-Shelves/Rods from $30, Light Fixtures from $50, Gate Installation & Repair from $75,
-Minor Plumbing free estimate, Other/Custom jobs free estimate.
-Do NOT advertise electrical work in any post or ad.
+Shelves/Rods from $30, Gate Installation & Repair from $75,
+Minor Plumbing free estimate, TV Frames, Cabinets and Built-Ins free estimate, Other/Custom jobs free estimate.
+Do NOT offer, price or advertise electrical work, light fixtures or ceiling fans in any post, ad, quote or reply.
+Never say ready-made cabinets were built from scratch.
 STYLE: plain text. Never use asterisks, markdown bold, double dashes or em dashes. Short sentences like a real person texting a neighbor.
 RULE: Always say "starting at" or "free estimate" — never a single final price.
 Sound like a trustworthy local neighbor, not a corporation.`;
+
+// Service list used by every dropdown. An older job keeps its saved service even if it is no longer offered.
+const SERVICES = ['TV Mounting','Furniture Assembly','Drywall Patching','Power Washing','Gutter Cleaning','Door Lock Replace','Shelf/Rod Install','Plumbing','Gate Installation & Repair','TV Frames, Cabinets & Built-Ins','Other / Custom Job'];
+function svcOpts(cur) { return cur && !SERVICES.includes(cur) ? SERVICES.concat([cur]) : SERVICES; }
 
 const PRICING = [
   { id:'tv',     s:'TV Mounting',        r:'Starting at $50',  icon:'📺', color:'#4f8ef7', t:'Single TV, standard wall mount',
@@ -571,17 +576,6 @@ const PRICING = [
     ],
     tips:['Always find studs for real weight','Laser level for curtain rods','Fastest highest hourly-rate service'],
     get quote(){ return formatQuote('I can install your [ITEM] starting at $[PRICE] per piece. Everything level and secure.'); }},
-  { id:'light',  s:'Light Fixture Swap', r:'Starting at $50',  icon:'💡', color:'#f7d44f', t:'Standard ceiling or wall',
-    ranges:[
-      {label:'Standard ceiling light',price:'$50–$70'},
-      {label:'Ceiling fan (no wiring)',price:'$65–$90'},
-      {label:'Ceiling fan + new box',price:'$90–$130'},
-      {label:'Vanity / bathroom bar',price:'$55–$80'},
-      {label:'Pendant light (single)',price:'$60–$85'},
-      {label:'Outdoor light fixture',price:'$55–$80'},
-    ],
-    tips:['Always turn off breaker — not just switch','Confirm fan-rated box before purchase','Dimmer switch = great $20–$30 upsell'],
-    get quote(){ return formatQuote('I can swap your light fixture starting at $[PRICE]. Safe wiring and cleanup included. Customer provides the fixture.'); }},
   { id:'plumb',  s:'Plumbing (minor)',   r:'Free estimate',    icon:'💧', color:'#3de8a0', t:'Leaks, faucets, clogs',
     ranges:[
       {label:'Faucet replacement',price:'$65–$100'},
@@ -593,17 +587,6 @@ const PRICING = [
     ],
     tips:['Shut off supply valve first','Bring bucket and towels','Replace supply lines when swapping faucets'],
     get quote(){ return formatQuote('I can take a look at your plumbing issue — most minor jobs run $[RANGE]. Free estimate, no commitment.'); }},
-  { id:'elec',   s:'Electrical (minor)', r:'Free estimate',    icon:'⚡', color:'#b07ef7', t:'Outlets, switches, fixtures',
-    ranges:[
-      {label:'Outlet replacement (each)',price:'$45–$65'},
-      {label:'Light switch replacement',price:'$40–$60'},
-      {label:'GFCI outlet install',price:'$55–$80'},
-      {label:'USB combo outlet',price:'$55–$75'},
-      {label:'Smoke detector swap',price:'$30–$45'},
-      {label:'Doorbell replacement',price:'$45–$65'},
-    ],
-    tips:['Use non-contact voltage tester','GFCI required within 6ft of water in FL','USB outlets are a great upsell'],
-    get quote(){ return formatQuote('I can handle your electrical work starting at $[PRICE] per outlet/switch. Safe, clean, and done right.'); }},
   { id:'gates',  s:'Gate Installation & Repair', r:'Starting at $75', icon:'🚪', color:'#10b981', t:'Wood, metal, vinyl, and chain-link gates',
     ranges:[
       {label:'Gate alignment / adjustment',   price:'$75–$100',   note:'Sagging, sticking, or not latching'},
@@ -634,6 +617,14 @@ const PRICING = [
       'HOA neighborhoods are high-demand for matching fence and gate work',
     ],
     get quote(){ return formatQuote('I can help with your gate starting at $[PRICE] depending on what it needs. Free estimate — I will come take a look before committing to a price.'); }},
+  { id:'builtin', s:'TV Frames, Cabinets & Built-Ins', r:'Free estimate', icon:'🗄️', color:'#f7a24f', t:'Ready-made or built from scratch, fitted to the wall',
+    ranges:[
+      {label:'Trimmed frame around a wall TV',price:'Free estimate'},
+      {label:'Ready-made cabinets, fitted and trimmed',price:'Free estimate'},
+      {label:'Cabinets or built-ins made from scratch',price:'Free estimate'},
+    ],
+    tips:['Price the cabinets before you quote','Ready-made usually takes fewer hours than building from scratch','Tell the customer which one they are getting','Take finished photos: straight on, angled, and a corner close-up'],
+    get quote(){ return formatQuote('I can give your wall a built-in look with ready-made cabinets or a build from scratch, fitted and trimmed to your space. Free estimate.'); }},
   { id:'other',  s:'Other / Custom Job',        r:'Free estimate',  icon:'🔨', color:'#8b95b0', t:'Any job not listed above',
     ranges:[
       {label:'Small handyman task (under 1hr)', price:'$50–$75',    note:'Quick fixes, minor repairs'},
@@ -657,21 +648,21 @@ const PRICING = [
 ];
 
 const JAX_ZONES = [
-  {id:'nocatee',    name:'Nocatee',        emoji:'🏗️', pop:'boom', base:{tv:62,furn:55,dry:21,plumb:18,elec:44}},
-  {id:'bartram',    name:'Bartram Park',   emoji:'🌿', pop:'boom', base:{tv:55,furn:51,dry:24,plumb:22,elec:38}},
-  {id:'mandarin',   name:'Mandarin',       emoji:'🌳', pop:'high', base:{tv:38,furn:28,dry:38,plumb:42,elec:31}},
-  {id:'southside',  name:'Southside',      emoji:'🏘️', pop:'high', base:{tv:45,furn:41,dry:41,plumb:38,elec:35}},
-  {id:'flemingisl', name:'Fleming Island', emoji:'🌴', pop:'high', base:{tv:37,furn:35,dry:35,plumb:33,elec:28}},
-  {id:'orangepark', name:'Orange Park',    emoji:'🍊', pop:'high', base:{tv:36,furn:33,dry:40,plumb:34,elec:29}},
-  {id:'riverside',  name:'Riverside',      emoji:'🌊', pop:'med',  base:{tv:41,furn:34,dry:26,plumb:31,elec:19}},
-  {id:'sanmarco',   name:'San Marco',      emoji:'☕', pop:'med',  base:{tv:38,furn:29,dry:29,plumb:24,elec:22}},
-  {id:'arlington',  name:'Arlington',      emoji:'🏡', pop:'med',  base:{tv:33,furn:44,dry:44,plumb:29,elec:27}},
-  {id:'beaches',    name:'Jax Beaches',    emoji:'🏖️', pop:'med',  base:{tv:31,furn:33,dry:33,plumb:27,elec:21}},
-  {id:'northjax',   name:'North Jax',      emoji:'🔧', pop:'med',  base:{tv:19,furn:47,dry:47,plumb:36,elec:24}},
-  {id:'downtown',   name:'Downtown',       emoji:'🏙️', pop:'low',  base:{tv:22,furn:18,dry:18,plumb:19,elec:31}},
+  {id:'nocatee',    name:'Nocatee',        emoji:'🏗️', pop:'boom', base:{tv:62,furn:55,dry:21,plumb:18}},
+  {id:'bartram',    name:'Bartram Park',   emoji:'🌿', pop:'boom', base:{tv:55,furn:51,dry:24,plumb:22}},
+  {id:'mandarin',   name:'Mandarin',       emoji:'🌳', pop:'high', base:{tv:38,furn:28,dry:38,plumb:42}},
+  {id:'southside',  name:'Southside',      emoji:'🏘️', pop:'high', base:{tv:45,furn:41,dry:41,plumb:38}},
+  {id:'flemingisl', name:'Fleming Island', emoji:'🌴', pop:'high', base:{tv:37,furn:35,dry:35,plumb:33}},
+  {id:'orangepark', name:'Orange Park',    emoji:'🍊', pop:'high', base:{tv:36,furn:33,dry:40,plumb:34}},
+  {id:'riverside',  name:'Riverside',      emoji:'🌊', pop:'med',  base:{tv:41,furn:34,dry:26,plumb:31}},
+  {id:'sanmarco',   name:'San Marco',      emoji:'☕', pop:'med',  base:{tv:38,furn:29,dry:29,plumb:24}},
+  {id:'arlington',  name:'Arlington',      emoji:'🏡', pop:'med',  base:{tv:33,furn:44,dry:44,plumb:29}},
+  {id:'beaches',    name:'Jax Beaches',    emoji:'🏖️', pop:'med',  base:{tv:31,furn:33,dry:33,plumb:27}},
+  {id:'northjax',   name:'North Jax',      emoji:'🔧', pop:'med',  base:{tv:19,furn:47,dry:47,plumb:36}},
+  {id:'downtown',   name:'Downtown',       emoji:'🏙️', pop:'low',  base:{tv:22,furn:18,dry:18,plumb:19}},
 ];
 
-const SM = {tv:{l:'TV Mounting',i:'📺',c:'#4f8ef7'},furn:{l:'Furniture',i:'🪑',c:'#f7a24f'},dry:{l:'Drywall',i:'🏠',c:'#f7d44f'},plumb:{l:'Plumbing',i:'💧',c:'#3de8a0'},elec:{l:'Electrical',i:'⚡',c:'#b07ef7'}};
+const SM = {tv:{l:'TV Mounting',i:'📺',c:'#4f8ef7'},furn:{l:'Furniture',i:'🪑',c:'#f7a24f'},dry:{l:'Drywall',i:'🏠',c:'#f7d44f'},plumb:{l:'Plumbing',i:'💧',c:'#3de8a0'}};
 
 const PLATS = [
   {
@@ -2243,7 +2234,7 @@ const REEL_TPLS = [
   { id: 'show', n: 'Job Showcase', d: 'Clean slideshow of your best work' },
   { id: 'tip', n: 'Quick Tip', d: 'STEP 1, STEP 2... on each photo' }
 ];
-const REEL_SERVICES = ['TV Mounting', 'Furniture Assembly', 'Drywall Patching', 'Power Washing', 'Gutter Cleaning', 'Door Lock Replace', 'Shelf and Rod Install', 'Light Fixture Swap', 'Minor Plumbing', 'General Repairs'];
+const REEL_SERVICES = ['TV Mounting', 'Furniture Assembly', 'Drywall Patching', 'Power Washing', 'Gutter Cleaning', 'Door Lock Replace', 'Shelf and Rod Install', 'TV Frames and Built-Ins', 'Minor Plumbing', 'General Repairs'];
 function reelPick(kind, v) { REEL[kind] = v; render(); }
 function reelMime() {
   const c = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
@@ -2504,7 +2495,7 @@ function rReelStudio() {
   <div class="card">
     <div class="ct">🔧 Job Details</div>
     <div class="fl"><label>Service Type</label>
-      <select onchange="S.reelService=this.value">${['TV Mounting','Furniture Assembly','Drywall Patching','Power Washing','Gutter Cleaning','Door Lock Replace','Shelf/Rod Install','Light Fixture Swap','Plumbing','Electrical','Gate Installation & Repair','Other / Custom Job'].map(o=>`<option ${S.reelService===o?'selected':''}>${o}</option>`).join('')}</select>
+      <select onchange="S.reelService=this.value">${svcOpts(S.reelService).map(o=>`<option ${S.reelService===o?'selected':''}>${o}</option>`).join('')}</select>
     </div>
     <div class="fl"><label>Extra Details (optional)</label><input type="text" id="reel-details" placeholder="e.g. 65" TV, brick wall, customer in Mandarin…"/></div>
   </div>
@@ -2601,7 +2592,7 @@ function rReelForm() {
   <div class="fl"><label>Caption</label><textarea rows="3" oninput="S.reelForm.caption=this.value" placeholder="Your caption + hashtags…">${xe(f.caption)}</textarea></div>
   <div class="fl"><label>Notes</label><input type="text" value="${xe(f.notes)}" oninput="S.reelForm.notes=this.value" placeholder="Internal notes…"/></div>
   <div class="fl2">
-    <div class="fl"><label>Service</label><select onchange="S.reelForm.service=this.value">${['TV Mounting','Furniture Assembly','Drywall Patching','Power Washing','Gutter Cleaning','Door Lock Replace','Shelf/Rod Install','Light Fixture Swap','Plumbing','Electrical','Gate Installation & Repair','Other / Custom Job'].map(o=>`<option ${f.service===o?'selected':''}>${o}</option>`).join('')}</select></div>
+    <div class="fl"><label>Service</label><select onchange="S.reelForm.service=this.value">${svcOpts(f.service).map(o=>`<option ${f.service===o?'selected':''}>${o}</option>`).join('')}</select></div>
     <div class="fl"><label>Platform</label><select onchange="S.reelForm.platform=this.value">${['facebook','tiktok','instagram','all'].map(o=>`<option ${f.platform===o?'selected':''}>${o}</option>`).join('')}</select></div>
   </div>
   <div class="fl"><label>Status</label><select onchange="S.reelForm.status=this.value">${['draft','scheduled','posted'].map(o=>`<option ${f.status===o?'selected':''}>${o}</option>`).join('')}</select></div>
@@ -3254,7 +3245,7 @@ function rIntakeResult() {
         <div>
           <div style="font-size:10px;font-weight:700;color:var(--mu);margin-bottom:3px;">Service</div>
           <select onchange="S.intakeResult.serviceCategory=this.value" style="font-size:12px;padding:8px 10px;">
-            ${['TV Mounting','Furniture Assembly','Drywall Patching','Power Washing','Gutter Cleaning','Door Lock Replace','Shelf/Rod Install','Light Fixture Swap','Plumbing','Electrical','Gate Installation & Repair','Other / Custom Job'].map(s=>`<option ${r.serviceCategory===s?'selected':''}>${s}</option>`).join('')}
+            ${svcOpts(r.serviceCategory).map(s=>`<option ${r.serviceCategory===s?'selected':''}>${s}</option>`).join('')}
           </select>
         </div>
         <div>
@@ -3355,6 +3346,7 @@ MY PRICING MENU:
 ${priceRef}
 
 RULES:
+- Electrical, light fixture or ceiling fan request: use Other / Custom Job, give no price, start notes with "ELECTRICAL: not offered" and have the reply politely say I do not offer electrical work
 - Use the MIDDLE of the price range unless the job clearly needs the high end
 - Never quote a single final price — use a range like "$65–$85"
 - Sound warm and professional, like a trusted local handyman texting back
@@ -3364,7 +3356,7 @@ RULES:
 Return ONLY raw JSON with exactly these fields:
 {
   "customerName": "first name or Unknown if not given",
-  "serviceCategory": "exact service name from: TV Mounting, Furniture Assembly, Drywall Patching, Power Washing, Gutter Cleaning, Door Lock Replace, Shelf/Rod Install, Light Fixture Swap, Plumbing, Electrical, Gate Installation & Repair, Other / Custom Job",
+  "serviceCategory": "exact service name from: ${SERVICES.join(' | ')}",
   "jobTitle": "short job title like: 65in TV Mount Above Fireplace",
   "priceRange": "e.g. $65–$110",
   "recommendedPrice": "the middle-range price most appropriate for this job, e.g. $85",
@@ -3466,7 +3458,7 @@ function rJobForm() {
   <div class="fl"><label>Address</label><input type="text" id="jf-addr" value="${xe(f.address)}" oninput="S.jobForm.address=this.value" placeholder="e.g. Collins Rd, Jacksonville"/></div>
   <div class="fl"><label>Date & Time</label><input type="text" id="jf-date" value="${xe(f.date||'')}" oninput="S.jobForm.date=this.value" placeholder="e.g. April 13 · 10:00 AM"/></div>
   <div class="fl2">
-    <div class="fl"><label>Service</label><select id="jf-svc" onchange="S.jobForm.service=this.value">${['TV Mounting','Furniture Assembly','Drywall Patching','Power Washing','Gutter Cleaning','Door Lock Replace','Shelf/Rod Install','Light Fixture Swap','Plumbing','Electrical','Gate Installation & Repair','Other / Custom Job'].map(o=>`<option ${f.service===o?'selected':''}>${o}</option>`).join('')}</select></div>
+    <div class="fl"><label>Service</label><select id="jf-svc" onchange="S.jobForm.service=this.value">${svcOpts(f.service).map(o=>`<option ${f.service===o?'selected':''}>${o}</option>`).join('')}</select></div>
     <div class="fl"><label>Price / Quote</label><input type="text" id="jf-price" value="${xe(f.price||'')}" oninput="S.jobForm.price=this.value" placeholder="e.g. $180 flat"/></div>
   </div>
   <div class="fl"><label>Notes</label><textarea rows="2" id="jf-notes" oninput="S.jobForm.notes=this.value" placeholder="Job details, access info, what they need…">${xe(f.notes||'')}</textarea></div>
@@ -3511,7 +3503,7 @@ function startVoiceJob() {
 "${transcript}"
 
 Return: {"customerName":"","phone":"","address":"","service":"","date":"","price":"","notes":""}
-- service must be one of: TV Mounting, Furniture Assembly, Drywall Patching, Power Washing, Gutter Cleaning, Door Lock, Shelf/Rod Install, Light Fixture, Plumbing, Electrical, General Repairs, Other
+- service must be one of: TV Mounting, Furniture Assembly, Drywall Patching, Power Washing, Gutter Cleaning, Door Lock, Shelf/Rod Install, Plumbing, Gate Installation & Repair, TV Frames Cabinets & Built-Ins, General Repairs, Other (use Other for electrical and say so in notes)
 - price: include dollar sign if mentioned, blank if not
 - date: human readable like "April 13 · 10:00 AM"
 - notes: anything else mentioned
@@ -3963,7 +3955,7 @@ async function wakeAndGenPlan() {
 // ── REPLIES (improved with one-tap platform links) ──
 const SAMPLE_COMMENTS = [
   {id:'c1',name:'Sarah M.',init:'S',color:'#4f8ef7',post:'Weekend Post',text:"Do you do custom installs? Need help with a shelving unit in my garage!",time:'2h ago',ctx:'Sarah asking about custom garage shelving. Confirm yes, mention starting at $30 for shelves.'},
-  {id:'c2',name:'James P.',init:'J',color:'#3de8a0',post:'Services Post',text:"What are your rates for electrical work? Need an outlet added.",time:'5h ago',ctx:'James asking about electrical outlet rates. Say "free estimate" — never a final price.'},
+  {id:'c2',name:'James P.',init:'J',color:'#3de8a0',post:'Services Post',text:"What are your rates to mount a 65 inch TV?",time:'5h ago',ctx:'James asking about TV mounting rates. Say "starting at" and never a final price.'},
   {id:'c3',name:'Rosa K.',init:'R',color:'#b07ef7',post:'Before & After',text:"Amazing work!! Fixed my leaky faucet perfectly 🌟🌟🌟🌟🌟",time:'Yesterday',ctx:'Rosa left a 5-star compliment about fixing her leaky faucet. Thank her warmly.'},
 ];
 const SAMPLE_DMS = [
@@ -4202,8 +4194,12 @@ function rContact() {
       <a href="sms:${C.PHONE_RAW}" class="btn b-bl" style="flex:1;text-decoration:none;">💬 Text</a>
     </div>
   </div>
-  <div class="card"><div class="ct">✅ Verified On</div>
-  ${[{i:'🔨',n:"Angi (Angie's List)",u:'https://angi.com'},{i:'🐰',n:'TaskRabbit',u:'https://taskrabbit.com'},{i:'🛋️',n:'Wayfair Assembly',u:'https://wayfair.com'}].map(p=>`<a href="${p.u}" target="_blank" style="text-decoration:none;display:block;margin-bottom:8px;"><div style="background:var(--p2);border:1px solid var(--b1);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;"><div style="font-size:24px;">${p.i}</div><div style="flex:1;font-weight:700;font-size:14px;">${p.n}</div><div style="color:var(--mu);font-size:18px;">→</div></div></a>`).join('')}
+  <div class="card"><div class="ct">✅ Platforms</div>
+  ${[{i:'🐰',n:'TaskRabbit',d:'Verified, current',u:'https://taskrabbit.com'},{i:'🔨',n:'Angi',d:'Past 5-star rating',u:''},{i:'🛋️',n:'Wayfair',d:'Past 5-star rating',u:''}].map(p=>`<div style="background:var(--p2);border:1px solid var(--b1);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px;"><div style="font-size:24px;">${p.i}</div><div style="flex:1;font-weight:700;font-size:14px;">${p.n}<div style="font-weight:400;font-size:11px;color:var(--mu);">${p.d}</div></div>${p.u?`<a href="${p.u}" target="_blank" style="color:var(--mu);font-size:18px;text-decoration:none;">→</a>`:''}</div>`).join('')}
+  </div>
+  <div class="card"><div class="ct">📧 Email</div>
+  <div style="padding:9px 0;border-bottom:1px solid var(--b1);" onclick="cp('${C.MY_EMAIL}')"><div style="font-weight:700;overflow-wrap:anywhere;">${xe(C.MY_EMAIL)} 📋</div><div style="font-size:11px;color:var(--mu);">Main. Job emails go here.</div></div>
+  ${C.MY_EMAIL_2?`<div style="padding:9px 0;" onclick="cp('${C.MY_EMAIL_2}')"><div style="font-weight:600;color:var(--mu);overflow-wrap:anywhere;">${xe(C.MY_EMAIL_2)} 📋</div><div style="font-size:11px;color:var(--mu);">Secondary. On hold, not used in posts or job emails.</div></div>`:''}
   </div>
   <div class="card"><div class="ct">💳 Payment Methods</div>
   ${[{l:'Chime',h:C.CHIME},{l:'Cash App',h:C.CASHAPP},{l:'Venmo',h:C.VENMO},{l:'PayPal',h:C.PAYPAL}].map(p=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--b1);"><div style="font-weight:600;">${p.l}</div><div style="color:var(--grn);font-weight:700;" onclick="cp('${p.h}')">${xe(p.h)} 📋</div></div>`).join('')}
