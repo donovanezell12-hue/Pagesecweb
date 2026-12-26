@@ -1,4 +1,7 @@
+# PageSecretary is hosted on GitHub Pages. This tells Netlify to skip every build,
+# so the old page-secretary copy stops updating. Remove the ignore line to turn it back on.
 [build]
+  ignore = "exit 0"
   publish = "."
 
 [functions]
